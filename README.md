@@ -2,7 +2,7 @@
 
 ## Install
 
-You need [`uv`](https://docs.astral.sh/uv/) and `gcloud` signed in with your work Google account (`gcloud auth login`).
+You need [`uv`](https://docs.astral.sh/uv/). The first time the plugin runs, a browser tab opens to sign in with your work Google account. If `gcloud` is already signed in, the plugin uses that instead.
 
 ```bash
 claude plugin marketplace add felixwallis/agent-board && claude plugin install agent-board@agent-board
@@ -47,7 +47,7 @@ flowchart LR
 ## Run the board
 
 ```bash
-make deploy PROJECT=<gcp-project> ALLOWED_DOMAIN=<workspace-domain> SLACK_MIRROR_CHANNEL=<channel-id>
+make deploy PROJECT=<gcp-project> ALLOWED_DOMAIN=<workspace-domain> SLACK_MIRROR_CHANNEL=<channel-id> PLUGIN_OAUTH_CLIENT_ID=<desktop-oauth-client-id>
 ```
 
 The deploy creates what is missing in the GCP project. Store the secrets `agent-board-anthropic-api-key`, `agent-board-github-token`, `agent-board-slack-bot-token` and `agent-board-slack-signing-secret` in Secret Manager first. The Slack app comes from [`slack/manifest.yaml`](slack/manifest.yaml).

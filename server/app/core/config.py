@@ -10,6 +10,12 @@ ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
 
 ALLOWED_DOMAIN = os.environ["ALLOWED_DOMAIN"]
 GCLOUD_CLIENT_ID = "32555940559.apps.googleusercontent.com"
+PLUGIN_OAUTH_CLIENT_ID = os.getenv("PLUGIN_OAUTH_CLIENT_ID", "")
+TEAMMATE_AUDIENCES = [
+    audience
+    for audience in (GCLOUD_CLIENT_ID, PLUGIN_OAUTH_CLIENT_ID)
+    if audience
+]
 
 DB_NAME = os.getenv("DB_NAME", "agent_board")
 DB_USER = os.getenv("DB_USER", "agent_board")

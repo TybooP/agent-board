@@ -6,6 +6,7 @@ set -euo pipefail
 REGION="${REGION:-europe-west2}"
 NOTIFIER="${NOTIFIER:-slack}"
 SLACK_MIRROR_CHANNEL="${SLACK_MIRROR_CHANNEL:-}"
+PLUGIN_OAUTH_CLIENT_ID="${PLUGIN_OAUTH_CLIENT_ID:-}"
 ANTHROPIC_SECRET="${ANTHROPIC_SECRET:-projects/${PROJECT}/secrets/agent-board-anthropic-api-key}"
 
 NAME="agent-board"
@@ -147,6 +148,7 @@ build_and_deploy() {
   env_vars+=",DISPATCH_MODE=cloud_tasks,TASKS_QUEUE=${QUEUE}"
   env_vars+=",TASKS_SERVICE_ACCOUNT=${TASKS_ACCOUNT},SERVICE_URL=${url}"
   env_vars+=",NOTIFIER=${NOTIFIER},SLACK_MIRROR_CHANNEL=${SLACK_MIRROR_CHANNEL}"
+  env_vars+=",PLUGIN_OAUTH_CLIENT_ID=${PLUGIN_OAUTH_CLIENT_ID}"
 
   gcloud run deploy "${NAME}" --project "${PROJECT}" --region "${REGION}" \
     --image "${IMAGE}" --service-account "${RUN_ACCOUNT}" \

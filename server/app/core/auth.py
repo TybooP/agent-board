@@ -23,7 +23,7 @@ class GoogleIdentity:
 
 
 class GoogleTokenVerifier:
-    def __init__(self, audience: str, cache_size: int):
+    def __init__(self, audience: str | list[str], cache_size: int):
         self._audience = audience
         self._cache_size = cache_size
         self._transport = google_requests.Request()

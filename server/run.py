@@ -16,7 +16,6 @@ from app.core.config import (
     DB_URL,
     DISPATCH_MODE,
     ENVIRONMENT,
-    GCLOUD_CLIENT_ID,
     GITHUB_TOKEN,
     NOTIFIER,
     SERVICE_URL,
@@ -25,6 +24,7 @@ from app.core.config import (
     TASK_DISPATCH_DEADLINE_SECONDS,
     TASKS_QUEUE,
     TASKS_SERVICE_ACCOUNT,
+    TEAMMATE_AUDIENCES,
     TOKEN_CACHE_SIZE,
 )
 from app.core.logging import setup_logging
@@ -74,7 +74,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         summary_context=summary_context,
     )
     _app.state.teammate_verifier = GoogleTokenVerifier(
-        audience=GCLOUD_CLIENT_ID, cache_size=TOKEN_CACHE_SIZE
+        audience=TEAMMATE_AUDIENCES, cache_size=TOKEN_CACHE_SIZE
     )
     _app.state.task_verifier = GoogleTokenVerifier(
         audience=SERVICE_URL, cache_size=TOKEN_CACHE_SIZE
