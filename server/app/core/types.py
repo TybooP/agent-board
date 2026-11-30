@@ -25,6 +25,7 @@ class Teammate:
 
 @dataclass(frozen=True)
 class SessionRecord:
+    session_id: str
     email: str
     repo: str
     branch: str
@@ -106,3 +107,22 @@ class PendingReply:
     question_id: UUID
     email: str
     text: str
+
+
+@dataclass(frozen=True)
+class FoundConnection:
+    other_session_id: str
+    reason: str
+    suggestion: str
+
+
+@dataclass(frozen=True)
+class ConnectionRecord:
+    first_email: str
+    first_repo: str
+    first_goal: str
+    second_email: str
+    second_repo: str
+    second_goal: str
+    reason: str
+    suggestion: str

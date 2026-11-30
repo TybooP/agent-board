@@ -2,14 +2,24 @@ from datetime import datetime, timedelta
 
 from app.core.config import (
     ACTIVE_WINDOW_SECONDS,
+    BRIEFING_CONNECTION_LIMIT,
     BRIEFING_LOOKBACK_DAYS,
     BRIEFING_NOTE_LIMIT,
     BRIEFING_SUMMARY_LIMIT,
+    CONNECTIONS_LOOKBACK_DAYS,
+)
+from app.db.connections import (
+    fetch_and_mark_connections,
+    fetch_recent_connections,
 )
 from app.db.notes import fetch_recent_notes
 from app.db.questions import fetch_and_mark_inbox, fetch_open_escalations
 from app.db.sessions import fetch_active_sessions, fetch_recent_summaries
-from app.utils.formatting import render_briefing, render_inbox
+from app.utils.formatting import (
+    render_briefing,
+    render_inbox,
+    render_related_work,
+)
 from sqlalchemy.orm import Session
 
 
@@ -47,4 +57,14 @@ def build_briefing(session: Session, email: str, repo: str) -> str:
             question for question in sent_to_me if question.status == "answered"
         ),
     )
-    return f"{briefing}\n\n{inbox}" if inbox else briefing
+    related = render_related_work(
+        connections=fetch_recent_connections(
+            session=session,
+            email=email,
+            since=now - timedelta(days=CONNECTIONS_LOOKBACK_DAYS),
+            limit=BRIEFING_CONNECTION_LIMIT,
+        ),
+        viewer_email=email,
+    )
+    fetch_and_mark_connections(session=session, email=email)
+    return "\n\n".join(text for text in (briefing, related, inbox) if text)

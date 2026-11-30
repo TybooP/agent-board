@@ -2,7 +2,15 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from app.core.types import Answerer, NoteKind, QuestionStatus, SessionStatus
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -102,6 +110,30 @@ class PendingReplies(Base):
     )
     author_email: Mapped[str] = mapped_column(String)
     text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Connections(Base):
+    __tablename__ = "connections"
+    __table_args__ = (
+        UniqueConstraint("first_session_id", "second_session_id"),
+    )
+
+    connection_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    first_session_id: Mapped[str] = mapped_column(String)
+    first_email: Mapped[str] = mapped_column(String, index=True)
+    first_repo: Mapped[str] = mapped_column(String)
+    first_goal: Mapped[str] = mapped_column(Text)
+    second_session_id: Mapped[str] = mapped_column(String)
+    second_email: Mapped[str] = mapped_column(String, index=True)
+    second_repo: Mapped[str] = mapped_column(String)
+    second_goal: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    suggestion: Mapped[str] = mapped_column(Text)
+    first_seen: Mapped[bool] = mapped_column(Boolean, default=False)
+    second_seen: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

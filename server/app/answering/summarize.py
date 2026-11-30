@@ -2,6 +2,8 @@ import logging
 from dataclasses import dataclass
 
 import anthropic
+from app.answering.connections import find_connections
+from app.core.types import BoardException
 from app.db.sessions import fetch_summary_input, save_session_summary
 from app.models.session_summary import SessionSummaryModel
 from sqlalchemy import Engine
@@ -32,3 +34,11 @@ def summarize_session(session_id: str, context: SummaryContext) -> None:
             session=session, session_id=session_id, goal=goal, summary=summary
         )
     logger.info(f"Summarised session {session_id}")
+    try:
+        find_connections(
+            session_id=session_id,
+            engine=context.engine,
+            client=context.anthropic_client,
+        )
+    except BoardException:
+        logger.exception(f"Finding connections failed for {session_id}")

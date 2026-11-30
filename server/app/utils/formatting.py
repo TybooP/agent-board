@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from app.core.types import (
+    ConnectionRecord,
     NoteRecord,
     QuestionRecord,
     SearchHit,
@@ -178,3 +179,34 @@ def render_notes(notes: tuple[NoteRecord, ...]) -> str:
 
 def render_time(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%d %H:%M %Z")
+
+
+def render_related_work(
+    connections: tuple[ConnectionRecord, ...], viewer_email: str
+) -> str:
+    if not connections:
+        return ""
+    return "# Related work across the team\n\n" + "\n\n".join(
+        render_connection(connection=connection, viewer_email=viewer_email)
+        for connection in connections
+    )
+
+
+def render_connection(connection: ConnectionRecord, viewer_email: str) -> str:
+    if connection.first_email == viewer_email:
+        email, repo, goal = (
+            connection.second_email,
+            connection.second_repo,
+            connection.second_goal,
+        )
+    else:
+        email, repo, goal = (
+            connection.first_email,
+            connection.first_repo,
+            connection.first_goal,
+        )
+    return (
+        f"- RELATED WORK · {email} in `{repo}`: {goal}\n"
+        f"  Why: {connection.reason}\n"
+        f"  Suggestion: {connection.suggestion}"
+    )

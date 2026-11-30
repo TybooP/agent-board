@@ -14,9 +14,10 @@ from app.core.requests import (
     TextResponse,
 )
 from app.core.types import Teammate
+from app.db.connections import fetch_and_mark_connections
 from app.db.questions import fetch_and_mark_inbox
 from app.notify.notifiers import Notifier
-from app.utils.formatting import render_inbox
+from app.utils.formatting import render_inbox, render_related_work
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
@@ -51,8 +52,17 @@ def inbox(
     answers_for_me, sent_to_me = fetch_and_mark_inbox(
         session=session, email=teammate.email
     )
+    inbox_text = render_inbox(
+        answers_for_me=answers_for_me, sent_to_me=sent_to_me
+    )
+    related = render_related_work(
+        connections=fetch_and_mark_connections(
+            session=session, email=teammate.email
+        ),
+        viewer_email=teammate.email,
+    )
     return TextResponse(
-        text=render_inbox(answers_for_me=answers_for_me, sent_to_me=sent_to_me)
+        text="\n\n".join(text for text in (inbox_text, related) if text)
     )
 
 

@@ -177,6 +177,7 @@ def fetch_teammate_history(
 
 def to_session_record(row: Sessions) -> SessionRecord:
     return SessionRecord(
+        session_id=row.session_id,
         email=row.email,
         repo=row.repo,
         branch=row.branch,
@@ -186,3 +187,17 @@ def to_session_record(row: Sessions) -> SessionRecord:
         status=row.status,
         updated_at=row.updated_at,
     )
+
+
+def fetch_connection_candidates(
+    session: Session, exclude_email: str, since: datetime, limit: int
+) -> tuple[SessionRecord, ...]:
+    rows = session.scalars(
+        select(Sessions)
+        .where(Sessions.email != exclude_email)
+        .where(Sessions.goal != "")
+        .where(Sessions.updated_at >= since)
+        .order_by(Sessions.updated_at.desc())
+        .limit(limit)
+    )
+    return tuple(to_session_record(row=row) for row in rows)
