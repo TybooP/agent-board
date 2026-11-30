@@ -8,6 +8,7 @@ type NoteKind = Literal["goal", "finding", "decision", "blocker"]
 type SessionStatus = Literal["active", "idle"]
 type QuestionStatus = Literal["pending", "answered", "escalated"]
 type Answerer = Literal["stand_in", "human"]
+type BranchState = Literal["found", "unknown", "unpushed", "unavailable"]
 
 
 class BoardException(Exception):
@@ -69,7 +70,7 @@ class Checkout:
     repo: str
     branch: str
     directory: Path
-    branch_found: bool
+    branch_state: BranchState
     git_log: str
 
 

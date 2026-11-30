@@ -30,7 +30,7 @@ def checkout_repository(
                 repo=repo,
                 branch=branch,
                 directory=workdir,
-                branch_found=False,
+                branch_state="unavailable",
                 git_log="",
             )
             return
@@ -50,7 +50,11 @@ def checkout_repository(
             repo=repo,
             branch=branch if branch_found else "(default branch)",
             directory=workdir,
-            branch_found=branch_found,
+            branch_state="found"
+            if branch_found
+            else "unpushed"
+            if branch
+            else "unknown",
             git_log=run_git(
                 arguments=["log", "--oneline", f"-{log_lines}"],
                 cwd=workdir,

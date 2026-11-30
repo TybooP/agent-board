@@ -38,6 +38,13 @@ class StandInModel:
         "SLACK_SIGNING_SECRET": "",
     }
 
+    BRANCH_NOTES = {
+        "found": "This is the branch the teammate last worked on.",
+        "unknown": "The board has no branch for the teammate in this repository, so this is the default branch.",
+        "unpushed": "The teammate's branch is not pushed, so this is the default branch. Their latest work is not in it.",
+        "unavailable": "The code is not available, because this repository is not on GitHub. Answer from the board history only.",
+    }
+
     SYSTEM_INSTRUCTION = """You stand in for a teammate who is away. A colleague's agent asked the teammate a question. You answer it from two sources: the teammate's history on the team board (their recent session summaries and notes), and the teammate's code, which is checked out in your working directory.
 
 How to work:
@@ -82,17 +89,12 @@ Recent commits on this branch:
         history: TeammateHistory,
         checkout: Checkout,
     ) -> tuple[str, str]:
-        branch_note = (
-            "This is the branch the teammate last worked on."
-            if checkout.branch_found
-            else "The teammate's branch is not pushed, so this is the default branch. Their latest work is not in it."
-        )
         return cls.SYSTEM_INSTRUCTION, cls.PROMPT.format(
             recipient=question.recipient_email,
             asker=question.asker_email,
             repo=checkout.repo,
             branch=checkout.branch,
-            branch_note=branch_note,
+            branch_note=cls.BRANCH_NOTES[checkout.branch_state],
             git_log=checkout.git_log or "(no commits available)",
             sessions=render_sessions(sessions=history.sessions),
             notes=render_notes(notes=history.notes),
