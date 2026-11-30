@@ -3,10 +3,15 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from agent_board.core.api import get_from_board, post_to_board, read_text
-from agent_board.core.exceptions import BoardClientException
+from agent_board.core.api import (
+    BoardClientException,
+    JsonValue,
+    get_from_board,
+    post_to_board,
+    read_text,
+)
 from agent_board.core.pause import is_paused
-from agent_board.core.repository import read_repository_state
+from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.core.settings import TRANSCRIPT_TAIL_MAX_CHARACTERS
 from agent_board.core.transcript import read_transcript_tail
 from agent_board.guidance import GUIDANCE, PAUSED_NOTICE
@@ -60,11 +65,7 @@ def on_session_start(hook_input: HookInput) -> None:
     state = read_repository_state(directory=hook_input.cwd)
     body = post_to_board(
         path="/api/sessions/start",
-        body={
-            "session_id": hook_input.session_id,
-            "repo": state.repo,
-            "branch": state.branch,
-        },
+        body=session_place(hook_input=hook_input, state=state),
     )
     emit_context(
         event_name="SessionStart",
@@ -85,9 +86,7 @@ def on_stop(hook_input: HookInput) -> None:
     post_to_board(
         path="/api/sessions/turn",
         body={
-            "session_id": hook_input.session_id,
-            "repo": state.repo,
-            "branch": state.branch,
+            **session_place(hook_input=hook_input, state=state),
             "head_commit": state.head_commit,
             "uncommitted": state.uncommitted,
             "transcript_tail": read_transcript_tail(
@@ -104,12 +103,18 @@ def on_session_end(hook_input: HookInput) -> None:
     state = read_repository_state(directory=hook_input.cwd)
     post_to_board(
         path="/api/sessions/end",
-        body={
-            "session_id": hook_input.session_id,
-            "repo": state.repo,
-            "branch": state.branch,
-        },
+        body=session_place(hook_input=hook_input, state=state),
     )
+
+
+def session_place(
+    hook_input: HookInput, state: RepositoryState
+) -> dict[str, JsonValue]:
+    return {
+        "session_id": hook_input.session_id,
+        "repo": state.repo,
+        "branch": state.branch,
+    }
 
 
 def emit_context(event_name: str, text: str) -> None:

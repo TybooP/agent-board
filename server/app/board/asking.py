@@ -1,10 +1,9 @@
 from datetime import datetime, timedelta
 
 from app.core.config import ALLOWED_DOMAIN, QUESTIONS_PER_HOUR_LIMIT
-from app.core.exceptions import BoardException
 from app.core.requests import QuestionRequest
-from app.core.types import QuestionRecord
-from app.db.questions import NewQuestion, count_questions_since, save_question
+from app.core.types import BoardException, QuestionRecord
+from app.db.questions import count_questions_since, save_question
 from app.db.sessions import fetch_latest_teammate_in_repo
 from sqlalchemy.orm import Session
 
@@ -23,18 +22,13 @@ def ask_question(
             f"The limit is {QUESTIONS_PER_HOUR_LIMIT}.",
             status_code=429,
         )
-    recipient_email = choose_recipient(
-        session=session, asker_email=asker_email, request=request
-    )
     return save_question(
         session=session,
-        question=NewQuestion(
-            asker_email=asker_email,
-            recipient_email=recipient_email,
-            repo=request.repo,
-            text=request.text,
-            blocking=request.blocking,
+        asker_email=asker_email,
+        recipient_email=choose_recipient(
+            session=session, asker_email=asker_email, request=request
         ),
+        request=request,
     )
 
 

@@ -8,8 +8,8 @@ from app.core.config import (
     STAND_IN_MODEL,
     STAND_IN_TOOLS,
 )
-from app.core.exceptions import BoardException
 from app.core.types import (
+    BoardException,
     Checkout,
     QuestionRecord,
     StandInAnswer,
@@ -22,7 +22,6 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 
 class StandInModel:
-    _MODEL = STAND_IN_MODEL
     _ALLOWED_TOOLS = ["Read(./**)", "Grep", "Glob"]
     _DENIED_TOOLS = [
         "Read(//proc/**)",
@@ -118,7 +117,7 @@ Recent commits on this branch:
             permission_mode="dontAsk",
             setting_sources=[],
             system_prompt=system,
-            model=cls._MODEL,
+            model=STAND_IN_MODEL,
             effort=STAND_IN_EFFORT,
             max_turns=STAND_IN_MAX_TURNS,
             max_budget_usd=STAND_IN_MAX_BUDGET_USD,

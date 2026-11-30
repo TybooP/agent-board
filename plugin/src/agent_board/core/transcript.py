@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def read_transcript_tail(path: Path, max_characters: int) -> str:
-    if not path.exists():
+    if not path.is_file():
         return ""
     turns = [
         turn

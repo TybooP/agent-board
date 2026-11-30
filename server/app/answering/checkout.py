@@ -6,8 +6,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from app.core.exceptions import BoardException
-from app.core.types import Checkout, TeammateHistory
+from app.core.types import BoardException, Checkout, TeammateHistory
 
 GITHUB_PREFIX = "github.com/"
 

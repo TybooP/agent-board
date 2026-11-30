@@ -9,15 +9,19 @@ from app.core.config import (
     HISTORY_NOTE_LIMIT,
     HISTORY_SESSION_LIMIT,
 )
-from app.core.exceptions import BoardException
-from app.core.types import QuestionRecord, StandInAnswer, TeammateHistory
-from app.db.history import fetch_teammate_history
+from app.core.types import (
+    BoardException,
+    QuestionRecord,
+    StandInAnswer,
+    TeammateHistory,
+)
 from app.db.questions import (
     fetch_question,
     save_escalation,
     save_slack_thread,
     save_stand_in_answer,
 )
+from app.db.sessions import fetch_teammate_history
 from app.models.stand_in import StandInModel
 from app.notify.notifiers import Notifier, SlackThread
 from sqlalchemy import Engine
@@ -97,11 +101,8 @@ def record_stand_in_answer(
     question: QuestionRecord, answer: StandInAnswer, context: AnsweringContext
 ) -> None:
     with Session(context.engine) as session:
-        save_stand_in_answer(
+        answered = save_stand_in_answer(
             session=session, question_id=question.question_id, answer=answer
-        )
-        answered = fetch_question(
-            session=session, question_id=question.question_id
         )
     context.notifier.question_answered(question=answered)
     if question.blocking:

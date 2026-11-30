@@ -10,6 +10,7 @@ from app.answering.dispatch import (
     InlineDispatcher,
 )
 from app.answering.summarize import SummaryContext
+from app.core.auth import GoogleTokenVerifier
 from app.core.config import (
     ANTHROPIC_API_KEY,
     DB_URL,
@@ -26,9 +27,8 @@ from app.core.config import (
     TASKS_SERVICE_ACCOUNT,
     TOKEN_CACHE_SIZE,
 )
-from app.core.exceptions import BoardException
-from app.core.identity import GoogleTokenVerifier
 from app.core.logging import setup_logging
+from app.core.types import BoardException
 from app.db.tables import Base
 from app.endpoints import board, health, questions, sessions, slack, tasks
 from app.notify.notifiers import LogNotifier, Notifier, SlackNotifier

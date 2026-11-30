@@ -6,10 +6,10 @@ from app.core.config import ACTIVE_WINDOW_SECONDS, SEARCH_RESULT_LIMIT
 from app.core.dependencies import get_session
 from app.core.requests import NoteRequest, TextResponse
 from app.core.types import Teammate
-from app.db.notes import NewNote, save_note
+from app.db.notes import save_note
 from app.db.search import search_board
 from app.db.sessions import fetch_active_sessions
-from app.utils.briefing import render_active, render_search
+from app.utils.formatting import render_active, render_search
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -22,16 +22,7 @@ def post_note(
     teammate: Annotated[Teammate, Depends(verify_teammate)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TextResponse:
-    save_note(
-        session=session,
-        note=NewNote(
-            email=teammate.email,
-            repo=body.repo,
-            branch=body.branch,
-            kind=body.kind,
-            text=body.text,
-        ),
-    )
+    save_note(session=session, email=teammate.email, note=body)
     return TextResponse(text=f"Posted your {body.kind} to the board.")
 
 
@@ -57,13 +48,8 @@ def active(
     sessions = fetch_active_sessions(
         session=session,
         repo=repo,
+        exclude_email=teammate.email,
         active_since=datetime.now().astimezone()
         - timedelta(seconds=ACTIVE_WINDOW_SECONDS),
     )
-    return TextResponse(
-        text=render_active(
-            sessions=tuple(
-                record for record in sessions if record.email != teammate.email
-            )
-        )
-    )
+    return TextResponse(text=render_active(sessions=sessions))

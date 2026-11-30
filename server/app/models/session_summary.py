@@ -1,15 +1,13 @@
 # ruff: noqa: E501
 import anthropic
 from app.core.config import SUMMARY_MAX_TOKENS, SUMMARY_MODEL
-from app.core.exceptions import BoardException
+from app.core.types import BoardException
 from app.db.sessions import SummaryInput
 from app.utils.parsing import parse_summary
 from app.utils.retry import retry
 
 
 class SessionSummaryModel:
-    _MODEL = SUMMARY_MODEL
-    _MAX_TOKENS = SUMMARY_MAX_TOKENS
     _BETAS = ["server-side-fallback-2026-07-01"]
 
     SYSTEM_INSTRUCTION = """You keep the shared record of a Claude Code session for a team board. Teammates and their agents read this record to learn what the person is doing, and a stand-in agent uses it to answer questions for the person when they are away.
@@ -58,8 +56,8 @@ The latest part of the session transcript:
     ) -> tuple[str, str]:
         system, prompt = cls.render(summary_input=summary_input)
         response = client.beta.messages.create(
-            model=cls._MODEL,
-            max_tokens=cls._MAX_TOKENS,
+            model=SUMMARY_MODEL,
+            max_tokens=SUMMARY_MAX_TOKENS,
             betas=cls._BETAS,
             fallbacks="default",
             output_config={"effort": "low"},

@@ -1,7 +1,7 @@
 import hashlib
 import hmac
 
-from app.core.exceptions import BoardException
+from app.core.types import BoardException
 
 
 def verify_slack_signature(

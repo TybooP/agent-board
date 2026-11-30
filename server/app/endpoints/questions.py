@@ -12,10 +12,9 @@ from app.core.requests import (
     TextResponse,
 )
 from app.core.types import Teammate
-from app.db.inbox import fetch_and_mark_inbox
-from app.db.questions import save_human_answer
+from app.db.questions import fetch_and_mark_inbox, save_human_answer
 from app.notify.notifiers import Notifier
-from app.utils.briefing import render_inbox
+from app.utils.formatting import render_inbox
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 

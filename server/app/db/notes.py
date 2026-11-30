@@ -1,26 +1,16 @@
-from dataclasses import dataclass
 from datetime import datetime
 
-from app.core.types import NoteKind, NoteRecord
-from app.db.records import to_note_record
+from app.core.requests import NoteRequest
+from app.core.types import NoteRecord
 from app.db.tables import Notes
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 
-@dataclass(frozen=True)
-class NewNote:
-    email: str
-    repo: str
-    branch: str
-    kind: NoteKind
-    text: str
-
-
-def save_note(session: Session, note: NewNote) -> None:
+def save_note(session: Session, email: str, note: NoteRequest) -> None:
     session.add(
         Notes(
-            email=note.email,
+            email=email,
             repo=note.repo,
             branch=note.branch,
             kind=note.kind,
@@ -58,3 +48,9 @@ def fetch_teammate_notes(
         .limit(limit)
     )
     return tuple(to_note_record(row=row) for row in rows)
+
+
+def to_note_record(row: Notes) -> NoteRecord:
+    return NoteRecord(
+        repo=row.repo, kind=row.kind, text=row.text, created_at=row.created_at
+    )

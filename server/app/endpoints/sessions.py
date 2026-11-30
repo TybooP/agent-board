@@ -12,8 +12,6 @@ from app.core.requests import (
 )
 from app.core.types import Teammate
 from app.db.sessions import (
-    SessionPlace,
-    SessionTurn,
     save_session_end,
     save_session_start,
     save_session_turn,
@@ -30,15 +28,7 @@ def start_session(
     teammate: Annotated[Teammate, Depends(verify_teammate)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TextResponse:
-    save_session_start(
-        session=session,
-        place=SessionPlace(
-            session_id=body.session_id,
-            email=teammate.email,
-            repo=body.repo,
-            branch=body.branch,
-        ),
-    )
+    save_session_start(session=session, email=teammate.email, place=body)
     return TextResponse(
         text=build_briefing(
             session=session, email=teammate.email, repo=body.repo
@@ -56,17 +46,8 @@ def record_turn(
 ) -> TextResponse:
     summary_due = save_session_turn(
         session=session,
-        turn=SessionTurn(
-            place=SessionPlace(
-                session_id=body.session_id,
-                email=teammate.email,
-                repo=body.repo,
-                branch=body.branch,
-            ),
-            head_commit=body.head_commit,
-            uncommitted=body.uncommitted,
-            transcript_tail=body.transcript_tail,
-        ),
+        email=teammate.email,
+        turn=body,
         summary_interval_seconds=SUMMARY_INTERVAL_SECONDS,
     )
     if summary_due:
@@ -83,13 +64,7 @@ def end_session(
     dispatcher: Annotated[Dispatcher, Depends(get_dispatcher)],
 ) -> TextResponse:
     summary_due = save_session_end(
-        session=session,
-        place=SessionPlace(
-            session_id=body.session_id,
-            email=teammate.email,
-            repo=body.repo,
-            branch=body.branch,
-        ),
+        session=session, email=teammate.email, place=body
     )
     if summary_due:
         dispatcher.summarize(session_id=body.session_id, background=background)

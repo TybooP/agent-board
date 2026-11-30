@@ -1,31 +1,25 @@
-from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from app.core.exceptions import BoardException
-from app.core.types import QuestionRecord, StandInAnswer
-from app.db.records import to_question_record
+from app.core.requests import QuestionRequest
+from app.core.types import BoardException, QuestionRecord, StandInAnswer
 from app.db.tables import Questions
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 
-@dataclass(frozen=True)
-class NewQuestion:
-    asker_email: str
-    recipient_email: str
-    repo: str
-    text: str
-    blocking: bool
-
-
-def save_question(session: Session, question: NewQuestion) -> QuestionRecord:
+def save_question(
+    session: Session,
+    asker_email: str,
+    recipient_email: str,
+    request: QuestionRequest,
+) -> QuestionRecord:
     row = Questions(
-        asker_email=question.asker_email,
-        recipient_email=question.recipient_email,
-        repo=question.repo,
-        text=question.text,
-        blocking=question.blocking,
+        asker_email=asker_email,
+        recipient_email=recipient_email,
+        repo=request.repo,
+        text=request.text,
+        blocking=request.blocking,
         status="pending",
         sources=[],
     )
@@ -63,7 +57,7 @@ def fetch_question_by_thread(
 
 def save_stand_in_answer(
     session: Session, question_id: UUID, answer: StandInAnswer
-) -> None:
+) -> QuestionRecord:
     row = fetch_question_row(session=session, question_id=question_id)
     row.status = "answered"
     row.answer = answer.answer
@@ -71,6 +65,7 @@ def save_stand_in_answer(
     row.sources = list(answer.sources)
     row.answered_at = datetime.now().astimezone()
     session.commit()
+    return to_question_record(row=row)
 
 
 def save_escalation(
@@ -118,3 +113,61 @@ def fetch_question_row(session: Session, question_id: UUID) -> Questions:
             message=f"No question {question_id}", status_code=404
         )
     return row
+
+
+def fetch_and_mark_inbox(
+    session: Session, email: str
+) -> tuple[tuple[QuestionRecord, ...], tuple[QuestionRecord, ...]]:
+    answers_for_me = session.scalars(
+        select(Questions)
+        .where(Questions.asker_email == email)
+        .where(Questions.status == "answered")
+        .where(Questions.asker_seen.is_(False))
+        .order_by(Questions.answered_at)
+    ).all()
+    sent_to_me = session.scalars(
+        select(Questions)
+        .where(Questions.recipient_email == email)
+        .where(Questions.status != "pending")
+        .where(Questions.recipient_seen.is_(False))
+        .order_by(Questions.created_at)
+    ).all()
+    for row in answers_for_me:
+        row.asker_seen = True
+    for row in sent_to_me:
+        row.recipient_seen = True
+    records = (
+        tuple(to_question_record(row=row) for row in answers_for_me),
+        tuple(to_question_record(row=row) for row in sent_to_me),
+    )
+    session.commit()
+    return records
+
+
+def fetch_open_escalations(
+    session: Session, email: str
+) -> tuple[QuestionRecord, ...]:
+    rows = session.scalars(
+        select(Questions)
+        .where(Questions.recipient_email == email)
+        .where(Questions.status == "escalated")
+        .order_by(Questions.created_at)
+    )
+    return tuple(to_question_record(row=row) for row in rows)
+
+
+def to_question_record(row: Questions) -> QuestionRecord:
+    return QuestionRecord(
+        question_id=row.question_id,
+        asker_email=row.asker_email,
+        recipient_email=row.recipient_email,
+        repo=row.repo,
+        text=row.text,
+        blocking=row.blocking,
+        status=row.status,
+        answer=row.answer,
+        answered_by=row.answered_by,
+        sources=tuple(row.sources),
+        stand_in_guess=row.stand_in_guess,
+        slack_channel=row.slack_channel,
+    )

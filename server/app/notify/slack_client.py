@@ -1,5 +1,5 @@
 import httpx
-from app.core.exceptions import BoardException
+from app.core.types import BoardException
 
 
 class SlackClient:
@@ -30,11 +30,11 @@ class SlackClient:
             raise BoardException(message="Slack did not open a DM channel")
         return channel["id"]
 
-    def post_message(self, channel: str, text: str, thread_ts: str = "") -> str:
-        payload = {"channel": channel, "text": text, "unfurl_links": False}
-        if thread_ts:
-            payload["thread_ts"] = thread_ts
-        body = self._call(method="chat.postMessage", payload=payload)
+    def post_message(self, channel: str, text: str) -> str:
+        body = self._call(
+            method="chat.postMessage",
+            payload={"channel": channel, "text": text, "unfurl_links": False},
+        )
         message_ts = body.get("ts")
         if not isinstance(message_ts, str):
             raise BoardException(message="Slack returned no message timestamp")

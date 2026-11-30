@@ -1,5 +1,4 @@
-from app.core.exceptions import BoardException
-from app.core.types import StandInAnswer
+from app.core.types import BoardException, StandInAnswer
 
 STAND_IN_OUTPUT_SCHEMA = {
     "type": "object",

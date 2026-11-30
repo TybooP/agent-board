@@ -10,6 +10,13 @@ type QuestionStatus = Literal["pending", "answered", "escalated"]
 type Answerer = Literal["stand_in", "human"]
 
 
+class BoardException(Exception):
+    def __init__(self, message: str, status_code: int = 500):
+        self.message = message
+        self.status_code = status_code
+        super().__init__(self.message)
+
+
 @dataclass(frozen=True)
 class Teammate:
     email: str
@@ -17,13 +24,11 @@ class Teammate:
 
 @dataclass(frozen=True)
 class SessionRecord:
-    session_id: str
     email: str
     repo: str
     branch: str
     goal: str
     summary: str
-    head_commit: str
     uncommitted: str
     status: SessionStatus
     updated_at: datetime
@@ -31,9 +36,7 @@ class SessionRecord:
 
 @dataclass(frozen=True)
 class NoteRecord:
-    email: str
     repo: str
-    branch: str
     kind: NoteKind
     text: str
     created_at: datetime
@@ -53,13 +56,10 @@ class QuestionRecord:
     sources: tuple[str, ...]
     stand_in_guess: str
     slack_channel: str
-    slack_thread_ts: str
-    created_at: datetime
 
 
 @dataclass(frozen=True)
 class TeammateHistory:
-    email: str
     sessions: tuple[SessionRecord, ...]
     notes: tuple[NoteRecord, ...]
 
@@ -88,10 +88,3 @@ class SearchHit:
     kind: str
     text: str
     created_at: datetime
-
-
-@dataclass(frozen=True)
-class InboxItem:
-    question_id: UUID
-    heading: str
-    body: str

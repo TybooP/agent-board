@@ -3,10 +3,14 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer
 
-from agent_board.core.api import get_from_board, post_to_board, read_text
-from agent_board.core.exceptions import BoardClientException
+from agent_board.core.api import (
+    BoardClientException,
+    get_from_board,
+    post_to_board,
+    read_text,
+)
 from agent_board.core.pause import is_paused, pause_sharing, resume_sharing
-from agent_board.core.repository import read_repository_state
+from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.guidance import GUIDANCE
 
 server = MCPServer(name="agent-board", instructions=GUIDANCE)
@@ -20,7 +24,7 @@ def post_note(
     kind: Literal["goal", "finding", "decision", "blocker"], text: str
 ) -> str:
     refuse_when_paused()
-    state = read_repository_state(directory=Path.cwd())
+    state = current_repository()
     return read_text(
         body=post_to_board(
             path="/api/notes",
@@ -39,11 +43,7 @@ def post_note(
     "summaries. Use plain words, for example 'retry backoff surveys'."
 )
 def search_board(query: str, this_repository_only: bool = False) -> str:
-    repo = (
-        read_repository_state(directory=Path.cwd()).repo
-        if this_repository_only
-        else ""
-    )
+    repo = current_repository().repo if this_repository_only else ""
     return read_text(
         body=get_from_board(
             path="/api/search", params={"query": query, "repo": repo}
@@ -56,9 +56,10 @@ def search_board(query: str, this_repository_only: bool = False) -> str:
     "their branch and goal."
 )
 def who_is_working_here() -> str:
-    state = read_repository_state(directory=Path.cwd())
     return read_text(
-        body=get_from_board(path="/api/active", params={"repo": state.repo})
+        body=get_from_board(
+            path="/api/active", params={"repo": current_repository().repo}
+        )
     )
 
 
@@ -74,7 +75,7 @@ def ask_teammate(
     question: str, recipient_email: str = "", blocking: bool = False
 ) -> str:
     refuse_when_paused()
-    state = read_repository_state(directory=Path.cwd())
+    state = current_repository()
     body = post_to_board(
         path="/api/questions",
         body={
@@ -126,6 +127,10 @@ def pause_board_sharing() -> str:
 def resume_board_sharing() -> str:
     resume_sharing()
     return "Board sharing is on again."
+
+
+def current_repository() -> RepositoryState:
+    return read_repository_state(directory=Path.cwd())
 
 
 def refuse_when_paused() -> None:

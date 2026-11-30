@@ -1,6 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
+from app.core.types import Answerer, NoteKind, QuestionStatus, SessionStatus
 from sqlalchemy import Boolean, DateTime, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -22,7 +23,7 @@ class Sessions(Base):
     pending_transcript: Mapped[str] = mapped_column(Text, default="")
     head_commit: Mapped[str] = mapped_column(String, default="")
     uncommitted: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[str] = mapped_column(String, default="active")
+    status: Mapped[SessionStatus] = mapped_column(String, default="active")
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -41,7 +42,7 @@ class Notes(Base):
     email: Mapped[str] = mapped_column(String, index=True)
     repo: Mapped[str] = mapped_column(String, index=True)
     branch: Mapped[str] = mapped_column(String, default="")
-    kind: Mapped[str] = mapped_column(String)
+    kind: Mapped[NoteKind] = mapped_column(String)
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -57,9 +58,9 @@ class Questions(Base):
     repo: Mapped[str] = mapped_column(String)
     text: Mapped[str] = mapped_column(Text)
     blocking: Mapped[bool] = mapped_column(Boolean, default=False)
-    status: Mapped[str] = mapped_column(String, default="pending")
+    status: Mapped[QuestionStatus] = mapped_column(String, default="pending")
     answer: Mapped[str] = mapped_column(Text, default="")
-    answered_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    answered_by: Mapped[Answerer | None] = mapped_column(String, nullable=True)
     sources: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     stand_in_guess: Mapped[str] = mapped_column(Text, default="")
     slack_channel: Mapped[str] = mapped_column(String, default="")

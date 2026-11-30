@@ -7,7 +7,7 @@ from types import FunctionType
 
 import anthropic
 from app.core.config import LLM_BACKOFF_FACTOR, MAX_LLM_RETRIES
-from app.core.exceptions import BoardException
+from app.core.types import BoardException
 from claude_agent_sdk import ClaudeSDKError
 
 logger = logging.getLogger(__name__)
