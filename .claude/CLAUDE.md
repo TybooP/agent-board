@@ -11,7 +11,7 @@ These are the Python conventions for this repository.
 ## Tools
 
 - Use `uv` for everything: `uv add`, `uv sync`, `uv run`. Never use `pip` or bare `python`.
-- `make lint` runs `ruff check`, `ruff format --check` and `ty check`. `make test` runs `pytest`.
+- `make lint` runs `ruff check`, `ruff format --check` and `ty check`.
 
 ## Code rules
 

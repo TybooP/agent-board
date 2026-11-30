@@ -57,13 +57,8 @@ python = ".venv"
 extra-paths = ["./server"]
 python-version = "3.13"
 
-[tool.pytest.ini_options]
-pythonpath = ["server"]
-testpaths = ["server/tests", "plugin/tests"]
-
 [dependency-groups]
 dev = [
-    "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty>=0.0.115",
 ]

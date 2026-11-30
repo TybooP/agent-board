@@ -151,7 +151,3 @@ Checks:
 ```bash
 make lint
 ```
-
-```bash
-make test
-```

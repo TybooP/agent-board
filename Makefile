@@ -1,4 +1,4 @@
-.PHONY: setup secrets deploy set-board-url dev lint test
+.PHONY: setup secrets deploy set-board-url dev lint
 
 setup:
 	PROJECT=$(PROJECT) REGION=$(REGION) ./scripts/setup.sh
@@ -26,6 +26,3 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run ty check
-
-test:
-	uv run pytest

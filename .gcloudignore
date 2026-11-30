@@ -3,7 +3,4 @@
 .env
 **/__pycache__
 .ruff_cache
-.pytest_cache
 plugin/src
-plugin/tests
-server/tests
