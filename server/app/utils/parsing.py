@@ -1,4 +1,12 @@
-from app.core.types import BoardException, FoundConnection, StandInAnswer
+from uuid import UUID
+
+from app.core.types import (
+    BoardException,
+    FoundConnection,
+    FoundContext,
+    ScanResult,
+    StandInAnswer,
+)
 
 STAND_IN_OUTPUT_SCHEMA = {
     "type": "object",
@@ -50,7 +58,7 @@ def parse_summary(text: str) -> tuple[str, str]:
     return goal_line[len("goal:") :].strip(), summary.strip()
 
 
-CONNECTIONS_OUTPUT_SCHEMA: dict[str, object] = {
+ORG_SCAN_OUTPUT_SCHEMA: dict[str, object] = {
     "type": "object",
     "properties": {
         "connections": {
@@ -59,32 +67,61 @@ CONNECTIONS_OUTPUT_SCHEMA: dict[str, object] = {
                 "type": "object",
                 "properties": {
                     "candidate": {"type": "integer"},
+                    "kind": {"type": "string", "enum": ["related", "conflict"]},
                     "reason": {"type": "string"},
                     "suggestion": {"type": "string"},
                 },
-                "required": ["candidate", "reason", "suggestion"],
+                "required": ["candidate", "kind", "reason", "suggestion"],
                 "additionalProperties": False,
             },
-        }
+        },
+        "context": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "note": {"type": "integer"},
+                    "why": {"type": "string"},
+                },
+                "required": ["note", "why"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["connections"],
+    "required": ["connections", "context"],
     "additionalProperties": False,
 }
 
 
-def parse_connections(
-    output: object, session_ids: dict[int, str], max_found: int
-) -> tuple[FoundConnection, ...]:
-    connections = (
-        output.get("connections") if isinstance(output, dict) else None
+def parse_org_scan(
+    output: object,
+    session_ids: dict[int, str],
+    note_ids: dict[int, UUID],
+    limits: tuple[int, int],
+) -> ScanResult:
+    if not isinstance(output, dict):
+        raise BoardException(message="The org scan returned no JSON object")
+    connections = output.get("connections")
+    context = output.get("context")
+    if not isinstance(connections, list) or not isinstance(context, list):
+        raise BoardException(message="The org scan output has no lists")
+    found = {
+        connection.other_session_id: connection
+        for connection in (
+            parse_connection(item=item, session_ids=session_ids)
+            for item in connections[: limits[0]]
+        )
+    }
+    notes = {
+        item.note_id: item
+        for item in (
+            parse_context(item=item, note_ids=note_ids)
+            for item in context[: limits[1]]
+        )
+    }
+    return ScanResult(
+        connections=tuple(found.values()), context=tuple(notes.values())
     )
-    if not isinstance(connections, list):
-        raise BoardException(message="The connections output has no list")
-    found: dict[str, FoundConnection] = {}
-    for item in connections[:max_found]:
-        connection = parse_connection(item=item, session_ids=session_ids)
-        found[connection.other_session_id] = connection
-    return tuple(found.values())
 
 
 def parse_connection(
@@ -93,16 +130,30 @@ def parse_connection(
     if not isinstance(item, dict):
         raise BoardException(message="A connection is not an object")
     candidate = item.get("candidate")
+    kind = item.get("kind")
     reason = item.get("reason")
     suggestion = item.get("suggestion")
     if not isinstance(candidate, int) or candidate not in session_ids:
-        raise BoardException(
-            message=f"Unknown connection candidate {candidate}"
-        )
+        raise BoardException(message=f"Unknown candidate {candidate}")
+    if kind not in ("related", "conflict"):
+        raise BoardException(message=f"Unknown connection kind {kind}")
     if not isinstance(reason, str) or not isinstance(suggestion, str):
-        raise BoardException(message="A connection has no reason or suggestion")
+        raise BoardException(message="A connection has no reason")
     return FoundConnection(
         other_session_id=session_ids[candidate],
+        kind="conflict" if kind == "conflict" else "related",
         reason=reason.strip(),
         suggestion=suggestion.strip(),
     )
+
+
+def parse_context(item: object, note_ids: dict[int, UUID]) -> FoundContext:
+    if not isinstance(item, dict):
+        raise BoardException(message="A context item is not an object")
+    note = item.get("note")
+    why = item.get("why")
+    if not isinstance(note, int) or note not in note_ids:
+        raise BoardException(message=f"Unknown note {note}")
+    if not isinstance(why, str):
+        raise BoardException(message="A context item has no reason")
+    return FoundContext(note_id=note_ids[note], why=why.strip())

@@ -1,17 +1,18 @@
 from datetime import datetime, timedelta
 from typing import Annotated
 
+from app.answering.dispatch import Dispatcher
 from app.core.auth import verify_teammate
 from app.core.config import ACTIVE_WINDOW_SECONDS, SEARCH_RESULT_LIMIT
-from app.core.dependencies import get_notifier, get_session
+from app.core.dependencies import get_dispatcher, get_notifier, get_session
 from app.core.requests import NoteRequest, TextResponse
 from app.core.types import Teammate
 from app.db.notes import save_note
 from app.db.search import search_board
-from app.db.sessions import fetch_active_sessions
+from app.db.sessions import fetch_active_sessions, fetch_latest_session_id
 from app.notify.notifiers import Notifier, render_note
 from app.utils.formatting import render_active, render_search
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
 router = APIRouter()
@@ -23,6 +24,8 @@ def post_note(
     teammate: Annotated[Teammate, Depends(verify_teammate)],
     session: Annotated[Session, Depends(get_session)],
     notifier: Annotated[Notifier, Depends(get_notifier)],
+    dispatcher: Annotated[Dispatcher, Depends(get_dispatcher)],
+    background: BackgroundTasks,
 ) -> TextResponse:
     save_note(session=session, email=teammate.email, note=body)
     notifier.start_thread(
@@ -30,6 +33,15 @@ def post_note(
             email=teammate.email, repo=body.repo, kind=body.kind, text=body.text
         )
     )
+    session_id = (
+        fetch_latest_session_id(
+            session=session, email=teammate.email, repo=body.repo
+        )
+        if body.kind in ("goal", "decision")
+        else None
+    )
+    if session_id is not None:
+        dispatcher.scan(session_id=session_id, background=background)
     return TextResponse(text=f"Posted your {body.kind} to the board.")
 
 

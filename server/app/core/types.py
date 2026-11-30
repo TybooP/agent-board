@@ -8,6 +8,7 @@ type NoteKind = Literal["goal", "finding", "decision", "blocker"]
 type SessionStatus = Literal["active", "idle"]
 type QuestionStatus = Literal["pending", "answered", "escalated", "clarifying"]
 type Answerer = Literal["stand_in", "human"]
+type ConnectionKind = Literal["related", "conflict"]
 type BranchState = Literal["found", "unknown", "unpushed", "unavailable"]
 
 
@@ -38,6 +39,8 @@ class SessionRecord:
 
 @dataclass(frozen=True)
 class NoteRecord:
+    note_id: UUID
+    email: str
     repo: str
     kind: NoteKind
     text: str
@@ -112,12 +115,14 @@ class PendingReply:
 @dataclass(frozen=True)
 class FoundConnection:
     other_session_id: str
+    kind: ConnectionKind
     reason: str
     suggestion: str
 
 
 @dataclass(frozen=True)
 class ConnectionRecord:
+    kind: ConnectionKind
     first_email: str
     first_repo: str
     first_goal: str
@@ -126,3 +131,39 @@ class ConnectionRecord:
     second_goal: str
     reason: str
     suggestion: str
+
+
+@dataclass(frozen=True)
+class CandidateWork:
+    session: SessionRecord
+    notes: tuple[NoteRecord, ...]
+    already_related: bool
+
+
+@dataclass(frozen=True)
+class ScanInput:
+    source: SessionRecord
+    source_notes: tuple[NoteRecord, ...]
+    candidates: tuple[CandidateWork, ...]
+    org_notes: tuple[NoteRecord, ...]
+
+
+@dataclass(frozen=True)
+class FoundContext:
+    note_id: UUID
+    why: str
+
+
+@dataclass(frozen=True)
+class ScanResult:
+    connections: tuple[FoundConnection, ...]
+    context: tuple[FoundContext, ...]
+
+
+@dataclass(frozen=True)
+class OrgContextRecord:
+    author_email: str
+    repo: str
+    kind: NoteKind
+    text: str
+    why: str

@@ -6,68 +6,80 @@ from app.core.config import (
     CONNECTIONS_MAX_FOUND,
     CONNECTIONS_MAX_TOKENS,
     CONNECTIONS_MODEL,
+    ORG_CONTEXT_MAX,
 )
-from app.core.types import BoardException, FoundConnection, SessionRecord
-from app.utils.parsing import CONNECTIONS_OUTPUT_SCHEMA, parse_connections
+from app.core.types import (
+    BoardException,
+    CandidateWork,
+    ScanInput,
+    ScanResult,
+)
+from app.utils.parsing import ORG_SCAN_OUTPUT_SCHEMA, parse_org_scan
 from app.utils.retry import retry
 
 
-class ConnectionsModel:
+class OrgScanModel:
     _BETAS = ["server-side-fallback-2026-07-01"]
 
-    SYSTEM_INSTRUCTION = """You connect related work on a team that uses Claude Code. You get one person's current work and a numbered list of teammates' recent work, possibly in other repositories. Find the teammates whose work is genuinely connected to it.
+    SYSTEM_INSTRUCTION = """You keep a team that uses Claude Code in touch with itself. You get one person's current work, a numbered list of teammates' recent work (possibly in other repositories), and a numbered list of the team's recent decisions, findings and blockers. You find two things.
 
-Connected means at least one of these:
-- One piece of work produces something the other consumes: an API, a data format, a config value, a model, a pipeline output.
-- Both make decisions that constrain each other.
-- They solve the same or a closely related problem, so they could share an approach or avoid duplicate work.
-- One person has already learned something the other needs.
+1. Connections between this work and a teammate's work. Each has a `kind`:
+- `conflict`: they are going in contradictory directions. For example they made incompatible decisions, they are building the same thing twice, or one change undoes or breaks something the other relies on. Report every real conflict: people must always hear about these.
+- `related`: one produces something the other consumes (an API, a data format, a config value, a model, a pipeline output), their decisions constrain each other, they solve the same or a closely related problem, or one has already learned something the other needs.
+Same repository, same language or same broad product area is not enough. People rarely touch the same files, so look for shared meaning, not shared files. Be strict with `related`. Return at most {max_found} connections. A teammate marked "already flagged as related" must only be reported again as a `conflict`.
+For each connection give `candidate` (its number), `reason` (one sentence that names both pieces of work and how they connect, written for both people) and `suggestion` (one short sentence on what to do, such as a specific question to ask or what to agree before either changes it).
 
-Not connected: only the same repository, the same language, or the same broad area of the product. People rarely touch the same files, so do not look for shared files. Look for shared meaning.
+2. Context: up to {max_context} of the team's notes that this work should know about, because they would change how the person does the task or save them time. Not general background. For each give `note` (its number) and `why` (one sentence on why it matters for this work).
 
-Be strict. Most of the time the right answer is no connections, and a weak connection costs people's attention. Return at most {max_found}.
-
-For each connection:
-- `candidate`: the number of the teammate's work in the list.
-- `reason`: one sentence that names both pieces of work and says how they connect. Write it so both people understand it.
-- `suggestion`: one short sentence on what they should do, for example share context, agree on something before either changes it, or ask a specific question.
-
-Never include secrets, credentials or personal data."""
+Return empty lists when nothing qualifies. Never include secrets, credentials or personal data."""
 
     PROMPT = """The current work, by {email} in {repo}:
 Goal: {goal}
 Summary: {summary}
+Their recent notes:
+{source_notes}
 
 Teammates' recent work:
-{candidates}"""
+{candidates}
+
+The team's recent notes:
+{org_notes}"""
 
     @classmethod
-    def render(
-        cls, source: SessionRecord, candidates: tuple[SessionRecord, ...]
-    ) -> tuple[str, str]:
-        listing = "\n\n".join(
-            f"[{number}] {candidate.email} in {candidate.repo}\nGoal: {candidate.goal}\nSummary: {candidate.summary or '(none)'}"
-            for number, candidate in enumerate(candidates, start=1)
+    def render(cls, scan: ScanInput) -> tuple[str, str]:
+        candidates = "\n\n".join(
+            f"[{number}] {work.session.email} in {work.session.repo}"
+            f"{' (already flagged as related)' if work.already_related else ''}\n"
+            f"Goal: {work.session.goal or '(not summarised yet)'}\n"
+            f"Summary: {work.session.summary or '(none)'}\n"
+            f"Recent notes: {render_candidate_notes(work=work)}"
+            for number, work in enumerate(scan.candidates, start=1)
+        )
+        org_notes = "\n".join(
+            f"[{number}] {note.email}, {note.kind} in {note.repo}: {note.text}"
+            for number, note in enumerate(scan.org_notes, start=1)
+        )
+        source_notes = "\n".join(
+            f"- {note.kind}: {note.text}" for note in scan.source_notes
         )
         return cls.SYSTEM_INSTRUCTION.format(
-            max_found=CONNECTIONS_MAX_FOUND
+            max_found=CONNECTIONS_MAX_FOUND, max_context=ORG_CONTEXT_MAX
         ), cls.PROMPT.format(
-            email=source.email,
-            repo=source.repo,
-            goal=source.goal,
-            summary=source.summary or "(none)",
-            candidates=listing,
+            email=scan.source.email,
+            repo=scan.source.repo,
+            goal=scan.source.goal or "(not summarised yet; see their notes)",
+            summary=scan.source.summary or "(none)",
+            source_notes=source_notes or "(none)",
+            candidates=candidates or "(none)",
+            org_notes=org_notes or "(none)",
         )
 
     @classmethod
     @retry
     def generate(
-        cls,
-        source: SessionRecord,
-        candidates: tuple[SessionRecord, ...],
-        client: anthropic.Anthropic,
-    ) -> tuple[FoundConnection, ...]:
-        system, prompt = cls.render(source=source, candidates=candidates)
+        cls, scan: ScanInput, client: anthropic.Anthropic
+    ) -> ScanResult:
+        system, prompt = cls.render(scan=scan)
         response = client.beta.messages.create(
             model=CONNECTIONS_MODEL,
             max_tokens=CONNECTIONS_MAX_TOKENS,
@@ -77,14 +89,14 @@ Teammates' recent work:
                 "effort": "medium",
                 "format": {
                     "type": "json_schema",
-                    "schema": CONNECTIONS_OUTPUT_SCHEMA,
+                    "schema": ORG_SCAN_OUTPUT_SCHEMA,
                 },
             },
             system=system,
             messages=[{"role": "user", "content": prompt}],
         )
         if response.stop_reason == "refusal":
-            raise BoardException(message="The connections request was refused")
+            raise BoardException(message="The org scan request was refused")
         text = "".join(
             block.text for block in response.content if block.type == "text"
         )
@@ -92,13 +104,23 @@ Teammates' recent work:
             output = json.loads(text)
         except json.JSONDecodeError as error:
             raise BoardException(
-                message="The connections output is not JSON"
+                message="The org scan output is not JSON"
             ) from error
-        return parse_connections(
+        return parse_org_scan(
             output=output,
             session_ids={
-                number: candidate.session_id
-                for number, candidate in enumerate(candidates, start=1)
+                number: work.session.session_id
+                for number, work in enumerate(scan.candidates, start=1)
             },
-            max_found=CONNECTIONS_MAX_FOUND,
+            note_ids={
+                number: note.note_id
+                for number, note in enumerate(scan.org_notes, start=1)
+            },
+            limits=(CONNECTIONS_MAX_FOUND, ORG_CONTEXT_MAX),
         )
+
+
+def render_candidate_notes(work: CandidateWork) -> str:
+    if not work.notes:
+        return "(none)"
+    return " | ".join(f"{note.kind}: {note.text}" for note in work.notes)

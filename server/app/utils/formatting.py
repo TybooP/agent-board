@@ -3,6 +3,7 @@ from datetime import datetime
 from app.core.types import (
     ConnectionRecord,
     NoteRecord,
+    OrgContextRecord,
     QuestionRecord,
     SearchHit,
     SessionRecord,
@@ -186,7 +187,7 @@ def render_related_work(
 ) -> str:
     if not connections:
         return ""
-    return "# Related work across the team\n\n" + "\n\n".join(
+    return "# Related and conflicting work across the team\n\n" + "\n\n".join(
         render_connection(connection=connection, viewer_email=viewer_email)
         for connection in connections
     )
@@ -205,8 +206,20 @@ def render_connection(connection: ConnectionRecord, viewer_email: str) -> str:
             connection.first_repo,
             connection.first_goal,
         )
+    label = "CONFLICT" if connection.kind == "conflict" else "RELATED WORK"
     return (
-        f"- RELATED WORK · {email} in `{repo}`: {goal}\n"
+        f"- {label} · {email} in `{repo}`: "
+        f"{goal or '(goal not summarised yet)'}\n"
         f"  Why: {connection.reason}\n"
         f"  Suggestion: {connection.suggestion}"
+    )
+
+
+def render_org_context(items: tuple[OrgContextRecord, ...]) -> str:
+    if not items:
+        return ""
+    return "# Context from the team\n\n" + "\n\n".join(
+        f"- ORG CONTEXT · {item.author_email}, {item.kind} in `{item.repo}`: "
+        f"{item.text}\n  Why it matters here: {item.why}"
+        for item in items
     )

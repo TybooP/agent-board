@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from app.answering.answer import AnsweringContext, answer_question
+from app.answering.connections import scan_org
 from app.answering.summarize import SummaryContext, summarize_session
 from app.board.reminders import send_due_reminders
 from app.board.replies import ReplyContext, classify_and_handle_reply
@@ -53,3 +54,17 @@ def sweep(
     notifier: Annotated[Notifier, Depends(get_notifier)],
 ) -> dict[str, int]:
     return {"reminders": send_due_reminders(session=session, notifier=notifier)}
+
+
+@router.post("/scan/{session_id}")
+def scan(
+    session_id: str,
+    context: Annotated[SummaryContext, Depends(get_summary_context)],
+) -> dict[str, str]:
+    scan_org(
+        session_id=session_id,
+        engine=context.engine,
+        client=context.anthropic_client,
+        notifier=context.notifier,
+    )
+    return {"status": "ok"}

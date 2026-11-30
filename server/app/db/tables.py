@@ -1,7 +1,13 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from app.core.types import Answerer, NoteKind, QuestionStatus, SessionStatus
+from app.core.types import (
+    Answerer,
+    ConnectionKind,
+    NoteKind,
+    QuestionStatus,
+    SessionStatus,
+)
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -123,9 +129,6 @@ class PendingReplies(Base):
 
 class Connections(Base):
     __tablename__ = "connections"
-    __table_args__ = (
-        UniqueConstraint("first_session_id", "second_session_id"),
-    )
 
     connection_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     first_session_id: Mapped[str] = mapped_column(String)
@@ -136,10 +139,28 @@ class Connections(Base):
     second_email: Mapped[str] = mapped_column(String, index=True)
     second_repo: Mapped[str] = mapped_column(String)
     second_goal: Mapped[str] = mapped_column(Text)
+    kind: Mapped[ConnectionKind] = mapped_column(
+        String, default="related", server_default="related"
+    )
     reason: Mapped[str] = mapped_column(Text)
     suggestion: Mapped[str] = mapped_column(Text)
     first_seen: Mapped[bool] = mapped_column(Boolean, default=False)
     second_seen: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class OrgContext(Base):
+    __tablename__ = "org_context"
+    __table_args__ = (UniqueConstraint("session_id", "note_id"),)
+
+    item_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    session_id: Mapped[str] = mapped_column(String, index=True)
+    email: Mapped[str] = mapped_column(String, index=True)
+    note_id: Mapped[UUID] = mapped_column(ForeignKey("notes.note_id"))
+    why: Mapped[str] = mapped_column(Text)
+    seen: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

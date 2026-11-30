@@ -7,6 +7,12 @@ MIGRATIONS = (
     "timestamp with time zone",
     "alter table questions add column if not exists mentioned boolean "
     "not null default false",
+    "alter table connections add column if not exists kind text "
+    "not null default 'related'",
+    "alter table connections drop constraint if exists "
+    "connections_first_session_id_second_session_id_key",
+    "create unique index if not exists connections_pair_kind on connections "
+    "(first_session_id, second_session_id, kind)",
 )
 
 

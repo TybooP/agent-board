@@ -4,6 +4,7 @@ from typing import Protocol
 from uuid import UUID
 
 from app.answering.answer import AnsweringContext, answer_question
+from app.answering.connections import scan_org
 from app.answering.summarize import SummaryContext, summarize_session
 from app.board.replies import ReplyContext, classify_and_handle_reply
 from fastapi import BackgroundTasks
@@ -25,6 +26,8 @@ class Dispatcher(Protocol):
     def classify_reply(
         self, reply_id: UUID, background: BackgroundTasks
     ) -> None: ...
+
+    def scan(self, session_id: str, background: BackgroundTasks) -> None: ...
 
 
 class InlineDispatcher:
@@ -61,6 +64,15 @@ class InlineDispatcher:
             context=self._reply_context,
         )
 
+    def scan(self, session_id: str, background: BackgroundTasks) -> None:
+        background.add_task(
+            scan_org,
+            session_id=session_id,
+            engine=self._summary_context.engine,
+            client=self._summary_context.anthropic_client,
+            notifier=self._summary_context.notifier,
+        )
+
 
 class CloudTasksDispatcher:
     def __init__(
@@ -89,6 +101,9 @@ class CloudTasksDispatcher:
         self, reply_id: UUID, background: BackgroundTasks
     ) -> None:
         self._create(path=f"/tasks/reply/{reply_id}", name=f"reply-{reply_id}")
+
+    def scan(self, session_id: str, background: BackgroundTasks) -> None:
+        self._create(path=f"/tasks/scan/{session_id}", name="")
 
     def _create(self, path: str, name: str) -> None:
         task = tasks_v2.Task(

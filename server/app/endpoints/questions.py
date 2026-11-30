@@ -15,9 +15,14 @@ from app.core.requests import (
 )
 from app.core.types import Teammate
 from app.db.connections import fetch_and_mark_connections
+from app.db.org_context import fetch_and_mark_org_context
 from app.db.questions import fetch_and_mark_inbox
 from app.notify.notifiers import Notifier
-from app.utils.formatting import render_inbox, render_related_work
+from app.utils.formatting import (
+    render_inbox,
+    render_org_context,
+    render_related_work,
+)
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
@@ -61,8 +66,13 @@ def inbox(
         ),
         viewer_email=teammate.email,
     )
+    context = render_org_context(
+        items=fetch_and_mark_org_context(session=session, email=teammate.email)
+    )
     return TextResponse(
-        text="\n\n".join(text for text in (inbox_text, related) if text)
+        text="\n\n".join(
+            text for text in (inbox_text, related, context) if text
+        )
     )
 
 

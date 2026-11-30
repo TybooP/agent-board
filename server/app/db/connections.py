@@ -1,15 +1,24 @@
 from datetime import datetime
 
-from app.core.types import ConnectionRecord, FoundConnection, SessionRecord
+from app.core.types import (
+    ConnectionKind,
+    ConnectionRecord,
+    FoundConnection,
+    SessionRecord,
+)
 from app.db.tables import Connections
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 
-def fetch_connected_session_ids(session: Session, session_id: str) -> set[str]:
+def fetch_connection_kinds(
+    session: Session, session_id: str
+) -> dict[str, set[ConnectionKind]]:
     rows = session.execute(
         select(
-            Connections.first_session_id, Connections.second_session_id
+            Connections.first_session_id,
+            Connections.second_session_id,
+            Connections.kind,
         ).where(
             or_(
                 Connections.first_session_id == session_id,
@@ -17,7 +26,11 @@ def fetch_connected_session_ids(session: Session, session_id: str) -> set[str]:
             )
         )
     )
-    return {second if first == session_id else first for first, second in rows}
+    kinds: dict[str, set[ConnectionKind]] = {}
+    for first, second, kind in rows:
+        other = second if first == session_id else first
+        kinds.setdefault(other, set()).add(kind)
+    return kinds
 
 
 def save_connections(
@@ -38,6 +51,7 @@ def save_connections(
                 second_email=other.email,
                 second_repo=other.repo,
                 second_goal=other.goal,
+                kind=connection.kind,
                 reason=connection.reason,
                 suggestion=connection.suggestion,
             )
@@ -90,6 +104,7 @@ def fetch_recent_connections(
 
 def to_connection_record(row: Connections) -> ConnectionRecord:
     return ConnectionRecord(
+        kind=row.kind,
         first_email=row.first_email,
         first_repo=row.first_repo,
         first_goal=row.first_goal,

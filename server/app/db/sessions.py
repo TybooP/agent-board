@@ -195,9 +195,20 @@ def fetch_connection_candidates(
     rows = session.scalars(
         select(Sessions)
         .where(Sessions.email != exclude_email)
-        .where(Sessions.goal != "")
         .where(Sessions.updated_at >= since)
         .order_by(Sessions.updated_at.desc())
         .limit(limit)
     )
     return tuple(to_session_record(row=row) for row in rows)
+
+
+def fetch_latest_session_id(
+    session: Session, email: str, repo: str
+) -> str | None:
+    return session.scalar(
+        select(Sessions.session_id)
+        .where(Sessions.email == email)
+        .where(Sessions.repo == repo)
+        .order_by(Sessions.updated_at.desc())
+        .limit(1)
+    )

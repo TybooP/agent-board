@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from app.core.requests import NoteRequest
 from app.core.types import NoteRecord
@@ -52,5 +53,32 @@ def fetch_teammate_notes(
 
 def to_note_record(row: Notes) -> NoteRecord:
     return NoteRecord(
-        repo=row.repo, kind=row.kind, text=row.text, created_at=row.created_at
+        note_id=row.note_id,
+        email=row.email,
+        repo=row.repo,
+        kind=row.kind,
+        text=row.text,
+        created_at=row.created_at,
+    )
+
+
+def fetch_org_notes(
+    session: Session,
+    exclude_email: str,
+    exclude_ids: set[UUID],
+    since: datetime,
+    limit: int,
+) -> tuple[NoteRecord, ...]:
+    rows = session.scalars(
+        select(Notes)
+        .where(Notes.email != exclude_email)
+        .where(Notes.kind.in_(("decision", "finding", "blocker")))
+        .where(Notes.created_at >= since)
+        .order_by(Notes.created_at.desc())
+        .limit(limit)
+    )
+    return tuple(
+        to_note_record(row=row)
+        for row in rows
+        if row.note_id not in exclude_ids
     )

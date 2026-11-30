@@ -23,7 +23,9 @@ class SlackThread:
 
 
 class Notifier(Protocol):
-    def start_thread(self, text: str) -> SlackThread: ...
+    def start_thread(
+        self, text: str, mention_emails: tuple[str, ...] = ()
+    ) -> SlackThread: ...
 
     def reply_in_thread(
         self, thread: SlackThread, text: str, mention_email: str = ""
@@ -33,8 +35,10 @@ class Notifier(Protocol):
 
 
 class LogNotifier:
-    def start_thread(self, text: str) -> SlackThread:
-        logger.info(text)
+    def start_thread(
+        self, text: str, mention_emails: tuple[str, ...] = ()
+    ) -> SlackThread:
+        logger.info(f"{' '.join(mention_emails)} {text}".strip())
         return SlackThread(channel="", thread_ts="")
 
     def reply_in_thread(
@@ -51,10 +55,15 @@ class SlackNotifier:
         self._client = client
         self._channel = channel
 
-    def start_thread(self, text: str) -> SlackThread:
+    def start_thread(
+        self, text: str, mention_emails: tuple[str, ...] = ()
+    ) -> SlackThread:
+        mentions = "".join(
+            self._mention(email=email) for email in mention_emails
+        )
         try:
             thread_ts = self._client.post_message(
-                channel=self._channel, text=text
+                channel=self._channel, text=f"{mentions}{text}"
             )
         except (BoardException, httpx.HTTPError):
             logger.exception("The Slack post failed")
@@ -169,6 +178,12 @@ def render_note(email: str, repo: str, kind: NoteKind, text: str) -> str:
 def render_new_connection(
     source: SessionRecord, other: SessionRecord, connection: FoundConnection
 ) -> str:
+    if connection.kind == "conflict":
+        return (
+            f":warning: *{source.email}*'s and *{other.email}*'s work may "
+            f"conflict: {shorten(text=connection.reason)} "
+            f"_{connection.suggestion}_"
+        )
     return (
         f":link: *{source.email}*'s work connects with *{other.email}*'s: "
         f"{shorten(text=connection.reason)} _{connection.suggestion}_"

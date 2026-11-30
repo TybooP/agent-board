@@ -2,7 +2,7 @@ import logging
 from dataclasses import dataclass
 
 import anthropic
-from app.answering.connections import find_connections
+from app.answering.connections import scan_org
 from app.core.types import BoardException
 from app.db.sessions import fetch_summary_input, save_session_summary
 from app.models.session_summary import SessionSummaryModel
@@ -37,11 +37,11 @@ def summarize_session(session_id: str, context: SummaryContext) -> None:
         )
     logger.info(f"Summarised session {session_id}")
     try:
-        find_connections(
+        scan_org(
             session_id=session_id,
             engine=context.engine,
             client=context.anthropic_client,
             notifier=context.notifier,
         )
     except BoardException:
-        logger.exception(f"Finding connections failed for {session_id}")
+        logger.exception(f"The org scan failed for {session_id}")
