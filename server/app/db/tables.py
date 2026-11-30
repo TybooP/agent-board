@@ -113,20 +113,6 @@ class QuestionMessages(Base):
     )
 
 
-class PendingReplies(Base):
-    __tablename__ = "pending_replies"
-
-    reply_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    question_id: Mapped[UUID] = mapped_column(
-        ForeignKey("questions.question_id")
-    )
-    author_email: Mapped[str] = mapped_column(String)
-    text: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-
-
 class Connections(Base):
     __tablename__ = "connections"
 

@@ -13,6 +13,8 @@ MIGRATIONS = (
     "connections_first_session_id_second_session_id_key",
     "create unique index if not exists connections_pair_kind on connections "
     "(first_session_id, second_session_id, kind)",
+    "drop table if exists pending_replies",
+    "update questions set status = 'escalated' where status = 'clarifying'",
 )
 
 

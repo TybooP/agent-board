@@ -29,20 +29,14 @@ def post_note(
 ) -> TextResponse:
     save_note(session=session, email=teammate.email, note=body)
     notifier.start_thread(
-        text=render_note(
-            email=teammate.email, repo=body.repo, kind=body.kind, text=body.text
-        )
+        text=render_note(email=teammate.email, repo=body.repo, text=body.text)
     )
-    session_id = (
-        fetch_latest_session_id(
-            session=session, email=teammate.email, repo=body.repo
-        )
-        if body.kind in ("goal", "decision")
-        else None
+    session_id = fetch_latest_session_id(
+        session=session, email=teammate.email, repo=body.repo
     )
     if session_id is not None:
         dispatcher.scan(session_id=session_id, background=background)
-    return TextResponse(text=f"Posted your {body.kind} to the board.")
+    return TextResponse(text="Posted to the board.")
 
 
 @router.get("/search")

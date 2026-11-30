@@ -72,7 +72,6 @@ def fetch_org_notes(
     rows = session.scalars(
         select(Notes)
         .where(Notes.email != exclude_email)
-        .where(Notes.kind.in_(("decision", "finding", "blocker")))
         .where(Notes.created_at >= since)
         .order_by(Notes.created_at.desc())
         .limit(limit)

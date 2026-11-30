@@ -57,9 +57,7 @@ def find_thread_question(
 
 
 def reply_is_allowed(question: QuestionRecord, email: str) -> bool:
-    if email == question.recipient_email:
-        return True
-    if email == question.asker_email and question.status == "clarifying":
+    if email in (question.recipient_email, question.asker_email):
         return True
     logger.info(f"Ignored a thread reply from {email or 'an unknown user'}")
     return False

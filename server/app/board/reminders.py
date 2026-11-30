@@ -26,9 +26,7 @@ def send_due_reminders(session: Session, notifier: Notifier) -> int:
                 question=question,
                 link=details_link(question_id=question.question_id),
             ),
-            mention_email=question.asker_email
-            if question.status == "clarifying"
-            else question.recipient_email,
+            mention_email=question.recipient_email,
         )
     logger.info(f"Sent {len(due)} reminders")
     return len(due)

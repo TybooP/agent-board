@@ -7,7 +7,6 @@ from app.core.config import REMINDER_DELAY_MINUTES
 from app.core.types import (
     BoardException,
     FoundConnection,
-    NoteKind,
     QuestionRecord,
     SessionRecord,
 )
@@ -133,46 +132,19 @@ def render_confirmation(question: QuestionRecord) -> str:
     )
 
 
-def render_asked_back(question: QuestionRecord) -> str:
-    return (
-        f":grey_question: *{question.recipient_email}* asked back: "
-        f"{shorten(text=question.messages[-1].text)}"
-    )
+def render_reply(email: str, text: str) -> str:
+    return f":speech_balloon: *{email}*: {shorten(text=text)}"
 
 
 def render_reminder(question: QuestionRecord, link: str) -> str:
-    if question.status == "clarifying":
-        return (
-            f"still waiting for you: *{question.recipient_email}* asked "
-            f"{shorten(text=question.messages[-1].text)} <{link}|Details> · "
-            "reply in this thread."
-        )
     return (
         f"still waiting for you: {question.summary} <{link}|Details> · reply "
         "in this thread."
     )
 
 
-def render_asker_reply(question: QuestionRecord) -> str:
-    return (
-        f"*{question.asker_email}* replied: "
-        f"{shorten(text=question.messages[-1].text)}"
-    )
-
-
-NOTE_ICONS = {
-    "goal": ":dart:",
-    "decision": ":compass:",
-    "finding": ":bulb:",
-    "blocker": ":construction:",
-}
-
-
-def render_note(email: str, repo: str, kind: NoteKind, text: str) -> str:
-    return (
-        f"{NOTE_ICONS[kind]} *{email}*'s agent, {kind} in `{repo}`: "
-        f"{shorten(text=text)}"
-    )
+def render_note(email: str, repo: str, text: str) -> str:
+    return f":memo: *{email}*'s agent in `{repo}`: {shorten(text=text)}"
 
 
 def render_new_connection(

@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-type NoteKind = Literal["goal", "finding", "decision", "blocker"]
+type NoteKind = Literal["note", "goal", "finding", "decision", "blocker"]
 type SessionStatus = Literal["active", "idle"]
-type QuestionStatus = Literal["pending", "answered", "escalated", "clarifying"]
+type QuestionStatus = Literal["pending", "answered", "escalated"]
 type Answerer = Literal["stand_in", "human"]
 type ConnectionKind = Literal["related", "conflict"]
 type BranchState = Literal["found", "unknown", "unpushed", "unavailable"]
@@ -103,13 +103,6 @@ class SearchHit:
     kind: str
     text: str
     created_at: datetime
-
-
-@dataclass(frozen=True)
-class PendingReply:
-    question_id: UUID
-    email: str
-    text: str
 
 
 @dataclass(frozen=True)

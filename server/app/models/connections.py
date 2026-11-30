@@ -21,7 +21,7 @@ from app.utils.retry import retry
 class OrgScanModel:
     _BETAS = ["server-side-fallback-2026-07-01"]
 
-    SYSTEM_INSTRUCTION = """You keep a team that uses Claude Code in touch with itself. You get one person's current work, a numbered list of teammates' recent work (possibly in other repositories), and a numbered list of the team's recent decisions, findings and blockers. You find two things.
+    SYSTEM_INSTRUCTION = """You keep a team that uses Claude Code in touch with itself. You get one person's current work, a numbered list of teammates' recent work (possibly in other repositories), and a numbered list of the team's recent notes. You find two things.
 
 1. Connections between this work and a teammate's work. Each has a `kind`:
 - `conflict`: they are going in contradictory directions. For example they made incompatible decisions, they are building the same thing twice, or one change undoes or breaks something the other relies on. Report every real conflict: people must always hear about these.
@@ -56,12 +56,10 @@ The team's recent notes:
             for number, work in enumerate(scan.candidates, start=1)
         )
         org_notes = "\n".join(
-            f"[{number}] {note.email}, {note.kind} in {note.repo}: {note.text}"
+            f"[{number}] {note.email} in {note.repo}: {note.text}"
             for number, note in enumerate(scan.org_notes, start=1)
         )
-        source_notes = "\n".join(
-            f"- {note.kind}: {note.text}" for note in scan.source_notes
-        )
+        source_notes = "\n".join(f"- {note.text}" for note in scan.source_notes)
         return cls.SYSTEM_INSTRUCTION.format(
             max_found=CONNECTIONS_MAX_FOUND, max_context=ORG_CONTEXT_MAX
         ), cls.PROMPT.format(
@@ -123,4 +121,4 @@ The team's recent notes:
 def render_candidate_notes(work: CandidateWork) -> str:
     if not work.notes:
         return "(none)"
-    return " | ".join(f"{note.kind}: {note.text}" for note in work.notes)
+    return " | ".join(note.text for note in work.notes)

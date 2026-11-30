@@ -27,7 +27,6 @@ STATUS_LABELS = {
     "pending": "The stand-in is working on it",
     "answered": "Answered",
     "escalated": "Waiting for the teammate",
-    "clarifying": "Waiting for the asker",
 }
 
 

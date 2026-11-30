@@ -22,7 +22,7 @@ class SessionTurnRequest(SessionPlaceRequest):
 class NoteRequest(BaseModel):
     repo: str = Field(min_length=1, max_length=300)
     branch: str = Field(default="", max_length=300)
-    kind: NoteKind
+    kind: NoteKind = "note"
     text: str = Field(min_length=1, max_length=4000)
 
 
@@ -35,7 +35,6 @@ class QuestionRequest(BaseModel):
 
 class ReplyRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    asks_back: bool = False
 
 
 class TextResponse(BaseModel):

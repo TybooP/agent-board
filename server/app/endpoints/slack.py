@@ -2,7 +2,6 @@ import json
 import time
 from typing import Annotated
 
-from app.answering.dispatch import Dispatcher
 from app.board.replies import handle_reply
 from app.board.slack_events import (
     find_thread_question,
@@ -10,11 +9,10 @@ from app.board.slack_events import (
     reply_is_allowed,
 )
 from app.core.config import SLACK_REQUEST_MAX_AGE_SECONDS, SLACK_SIGNING_SECRET
-from app.core.dependencies import get_dispatcher, get_notifier, get_session
-from app.db.questions import save_pending_reply
+from app.core.dependencies import get_notifier, get_session
 from app.notify.notifiers import Notifier
 from app.notify.signature import verify_slack_signature
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/slack")
@@ -25,8 +23,6 @@ async def slack_events(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
     notifier: Annotated[Notifier, Depends(get_notifier)],
-    dispatcher: Annotated[Dispatcher, Depends(get_dispatcher)],
-    background: BackgroundTasks,
     x_slack_request_timestamp: Annotated[str, Header()],
     x_slack_signature: Annotated[str, Header()],
     x_slack_retry_num: Annotated[str, Header()] = "",
@@ -52,22 +48,12 @@ async def slack_events(
     email = notifier.user_email(user_id=reply.user)
     if not reply_is_allowed(question=question, email=email):
         return {"status": "ignored"}
-    if email == question.asker_email:
-        handle_reply(
-            session=session,
-            question_id=question.question_id,
-            email=email,
-            text=reply.text,
-            notifier=notifier,
-            from_slack=True,
-            asks_back=False,
-        )
-        return {"status": "ok"}
-    reply_id = save_pending_reply(
+    handle_reply(
         session=session,
         question_id=question.question_id,
         email=email,
         text=reply.text,
+        notifier=notifier,
+        from_slack=True,
     )
-    dispatcher.classify_reply(reply_id=reply_id, background=background)
     return {"status": "ok"}

@@ -3,7 +3,6 @@ from collections.abc import Generator
 from app.answering.answer import AnsweringContext
 from app.answering.dispatch import Dispatcher
 from app.answering.summarize import SummaryContext
-from app.board.replies import ReplyContext
 from app.notify.notifiers import Notifier
 from fastapi import Request
 from sqlalchemy.orm import Session
@@ -28,7 +27,3 @@ def get_answering_context(request: Request) -> AnsweringContext:
 
 def get_summary_context(request: Request) -> SummaryContext:
     return request.app.state.summary_context
-
-
-def get_reply_context(request: Request) -> ReplyContext:
-    return request.app.state.reply_context

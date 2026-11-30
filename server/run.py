@@ -10,7 +10,6 @@ from app.answering.dispatch import (
     InlineDispatcher,
 )
 from app.answering.summarize import SummaryContext
-from app.board.replies import ReplyContext
 from app.core.auth import GoogleTokenVerifier
 from app.core.config import (
     ANTHROPIC_API_KEY,
@@ -66,18 +65,13 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     summary_context = SummaryContext(
         engine=engine, anthropic_client=anthropic_client, notifier=notifier
     )
-    reply_context = ReplyContext(
-        engine=engine, notifier=notifier, anthropic_client=anthropic_client
-    )
     _app.state.engine = engine
     _app.state.notifier = notifier
     _app.state.answering_context = answering_context
     _app.state.summary_context = summary_context
-    _app.state.reply_context = reply_context
     _app.state.dispatcher = build_dispatcher(
         answering_context=answering_context,
         summary_context=summary_context,
-        reply_context=reply_context,
     )
     _app.state.teammate_verifier = GoogleTokenVerifier(
         audience=GCLOUD_CLIENT_ID, cache_size=TOKEN_CACHE_SIZE
@@ -104,7 +98,6 @@ def build_notifier() -> Notifier:
 def build_dispatcher(
     answering_context: AnsweringContext,
     summary_context: SummaryContext,
-    reply_context: ReplyContext,
 ) -> Dispatcher:
     match DISPATCH_MODE:
         case "cloud_tasks":
@@ -119,7 +112,6 @@ def build_dispatcher(
             return InlineDispatcher(
                 answering_context=answering_context,
                 summary_context=summary_context,
-                reply_context=reply_context,
             )
     raise BoardException(message=f"Unknown DISPATCH_MODE {DISPATCH_MODE}")
 

@@ -4,12 +4,11 @@ from uuid import UUID
 from app.core.requests import QuestionRequest
 from app.core.types import (
     BoardException,
-    PendingReply,
     QuestionRecord,
     StandInAnswer,
     ThreadMessage,
 )
-from app.db.tables import PendingReplies, QuestionMessages, Questions
+from app.db.tables import QuestionMessages, Questions
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -98,38 +97,26 @@ def save_slack_thread(
 
 
 def save_reply(
-    session: Session, question_id: UUID, email: str, text: str, asks_back: bool
+    session: Session, question_id: UUID, email: str, text: str
 ) -> QuestionRecord:
     row = fetch_question_row(session=session, question_id=question_id)
-    if email == row.recipient_email:
-        apply_recipient_reply(row=row, text=text, asks_back=asks_back)
-    elif email == row.asker_email and row.status == "clarifying":
-        row.status = "escalated"
-        row.recipient_seen = False
-        start_waiting(row=row)
-    else:
+    if email not in (row.asker_email, row.recipient_email):
         raise BoardException(
-            message="Only the person the question was sent to can answer "
-            "it. The asker can reply only when they are asked back.",
+            message="Only the asker and the person asked can reply",
             status_code=403,
         )
+    if email == row.recipient_email:
+        row.asker_seen = False
+        row.waiting_since = None
+        row.status = "answered"
+        row.answer = text
+        row.answered_by = "human"
+        row.answered_at = datetime.now().astimezone()
+    else:
+        row.recipient_seen = False
     row.messages.append(QuestionMessages(author_email=email, text=text))
     session.commit()
     return to_question_record(row=row)
-
-
-def apply_recipient_reply(row: Questions, text: str, asks_back: bool) -> None:
-    row.asker_seen = False
-    row.recipient_seen = True
-    if asks_back:
-        row.status = "clarifying"
-        start_waiting(row=row)
-        return
-    row.waiting_since = None
-    row.status = "answered"
-    row.answer = text
-    row.answered_by = "human"
-    row.answered_at = datetime.now().astimezone()
 
 
 def start_waiting(row: Questions) -> None:
@@ -142,7 +129,7 @@ def fetch_due_reminders(
 ) -> tuple[QuestionRecord, ...]:
     rows = session.scalars(
         select(Questions)
-        .where(Questions.status.in_(("escalated", "clarifying")))
+        .where(Questions.status == "escalated")
         .where(Questions.mentioned.is_(False))
         .where(Questions.waiting_since <= waiting_before)
     ).all()
@@ -168,7 +155,7 @@ def fetch_and_mark_inbox(
     answers_for_me = session.scalars(
         select(Questions)
         .where(Questions.asker_email == email)
-        .where(Questions.status.in_(("answered", "clarifying")))
+        .where(Questions.status != "pending")
         .where(Questions.asker_seen.is_(False))
         .order_by(Questions.created_at)
     ).all()
@@ -224,24 +211,3 @@ def to_question_record(row: Questions) -> QuestionRecord:
             for message in row.messages
         ),
     )
-
-
-def save_pending_reply(
-    session: Session, question_id: UUID, email: str, text: str
-) -> UUID:
-    row = PendingReplies(question_id=question_id, author_email=email, text=text)
-    session.add(row)
-    session.commit()
-    return row.reply_id
-
-
-def take_pending_reply(session: Session, reply_id: UUID) -> PendingReply | None:
-    row = session.get(PendingReplies, reply_id)
-    if row is None:
-        return None
-    pending = PendingReply(
-        question_id=row.question_id, email=row.author_email, text=row.text
-    )
-    session.delete(row)
-    session.commit()
-    return pending
