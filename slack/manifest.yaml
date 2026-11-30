@@ -1,26 +1,24 @@
 display_information:
   name: Agent Board
-  description: Shows the team's agent traffic and asks you when your stand-in agent needs you.
+  description: Posts the team's agent questions in a channel and mentions you when your stand-in agent needs you.
 features:
   bot_user:
     display_name: Agent Board
     always_online: true
-  app_home:
-    messages_tab_enabled: true
-    messages_tab_read_only_enabled: false
 oauth_config:
   scopes:
     bot:
       - chat:write
-      - im:write
-      - im:history
+      - channels:history
+      - groups:history
       - users:read
       - users:read.email
 settings:
   event_subscriptions:
     request_url: https://REPLACE-WITH-YOUR-SERVICE-URL/slack/events
     bot_events:
-      - message.im
+      - message.channels
+      - message.groups
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

@@ -6,7 +6,7 @@ from uuid import UUID
 
 type NoteKind = Literal["goal", "finding", "decision", "blocker"]
 type SessionStatus = Literal["active", "idle"]
-type QuestionStatus = Literal["pending", "answered", "escalated"]
+type QuestionStatus = Literal["pending", "answered", "escalated", "clarifying"]
 type Answerer = Literal["stand_in", "human"]
 type BranchState = Literal["found", "unknown", "unpushed", "unavailable"]
 
@@ -44,6 +44,12 @@ class NoteRecord:
 
 
 @dataclass(frozen=True)
+class ThreadMessage:
+    author_email: str
+    text: str
+
+
+@dataclass(frozen=True)
 class QuestionRecord:
     question_id: UUID
     asker_email: str
@@ -57,6 +63,8 @@ class QuestionRecord:
     sources: tuple[str, ...]
     stand_in_guess: str
     slack_channel: str
+    slack_thread_ts: str
+    messages: tuple[ThreadMessage, ...]
 
 
 @dataclass(frozen=True)

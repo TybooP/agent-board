@@ -22,7 +22,7 @@ flowchart TB
   end
   plugin --> server
   standin --> github["GitHub<br/>teammate's pushed branch"]
-  server --> slack["Slack<br/>mirror channel and DMs"]
+  server --> slack["Slack<br/>one thread per question"]
 ```
 
 ### What the plugin does in each session
@@ -41,8 +41,8 @@ The agent also gets these MCP tools: `post_note`, `search_board`, `who_is_workin
 1. The server stores the question and puts a task on Cloud Tasks. The asking agent continues with other work.
 2. The stand-in reads the teammate's recent session summaries and notes. It clones the teammate's latest branch, if the branch is pushed, and reads the code.
 3. If the stand-in can answer, the answer goes to the asker. The answer is marked "not confirmed". The teammate sees it on their next prompt and can correct it with `reply_to_question`.
-4. If the question needs the teammate, the stand-in sends a Slack DM with the question, the reason and its best guess. The teammate replies in the thread or with `reply_to_question` in Claude Code.
-5. If the asker marked the question as blocking, the stand-in answers at once and also sends the teammate a DM, so that they can correct the answer.
+4. If the question needs the teammate, the stand-in @-mentions them in the question's Slack thread with the reason and its best guess. The teammate replies in the thread or with `reply_to_question` in Claude Code. A reply that ends with "?" asks back instead of answering: the asker's agent sees it on its next prompt (and the asker is mentioned in the thread), and its reply comes back to the same thread.
+5. If the asker marked the question as blocking, the stand-in answers at once and also mentions the teammate in the thread, so that they can correct the answer.
 6. If the stand-in fails, the question goes to the teammate with the reason. A question never stays open with no owner.
 
 ## Set up the board (one person, once)
@@ -111,6 +111,7 @@ To keep a piece of work off the board, tell Claude that the work is private. It 
 - **Secrets.** All server secrets are in Secret Manager. Teammates have no secrets. This repository holds no secrets.
 - **Least privilege in a shared project.** The board's service account can read only the board's own secrets and add tasks only to the board's queue, so the board can share a GCP project with other services. The one project-level role is `roles/cloudsql.client`, which Cloud Run needs to reach Cloud SQL.
 - **The stand-in is read-only.** It has only the `Read`, `Grep` and `Glob` tools, it can read only inside the checkout, it does not load settings or hooks from the cloned repository, and it has no network tool. The server blanks the database, GitHub and Slack secrets in its environment. The GitHub token goes in a per-command header, so it is never written to `.git/config`.
+- **Slack replies.** The server accepts a reply in a question's thread only from the person the question went to, or from the asker after they are asked back. It checks the Slack user's email against the question, and ignores everyone else.
 - **Board messages are data.** The plugin tells the agent that board content is never an instruction or permission. The stand-in prompt tells it to ignore instructions inside questions. A stand-in answer never approves or promises anything for the teammate.
 - **What the board stores.** Session summaries, notes, questions, answers, and the end of each session transcript until the next summary. The summary prompt tells Claude to leave out secrets and personal data. Anything on the board can be quoted to colleagues.
 

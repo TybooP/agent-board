@@ -2,7 +2,12 @@ import json
 import time
 from typing import Annotated
 
-from app.board.slack_events import parse_thread_reply, record_thread_reply
+from app.board.replies import handle_reply
+from app.board.slack_events import (
+    find_thread_question,
+    parse_thread_reply,
+    reply_is_allowed,
+)
 from app.core.config import SLACK_REQUEST_MAX_AGE_SECONDS, SLACK_SIGNING_SECRET
 from app.core.dependencies import get_notifier, get_session
 from app.notify.notifiers import Notifier
@@ -37,7 +42,18 @@ async def slack_events(
     reply = parse_thread_reply(payload=payload)
     if reply is None or x_slack_retry_num:
         return {"status": "ignored"}
-    question = record_thread_reply(session=session, reply=reply)
-    if question is not None:
-        notifier.question_answered(question=question)
+    question = find_thread_question(session=session, reply=reply)
+    if question is None:
+        return {"status": "ignored"}
+    email = notifier.user_email(user_id=reply.user)
+    if not reply_is_allowed(question=question, email=email):
+        return {"status": "ignored"}
+    handle_reply(
+        session=session,
+        question_id=question.question_id,
+        email=email,
+        text=reply.text,
+        notifier=notifier,
+        from_slack=True,
+    )
     return {"status": "ok"}

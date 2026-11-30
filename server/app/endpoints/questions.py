@@ -3,6 +3,8 @@ from uuid import UUID
 
 from app.answering.dispatch import Dispatcher
 from app.board.asking import ask_question
+from app.board.replies import handle_reply
+from app.board.threads import start_question_thread
 from app.core.auth import verify_teammate
 from app.core.dependencies import get_dispatcher, get_notifier, get_session
 from app.core.requests import (
@@ -12,7 +14,7 @@ from app.core.requests import (
     TextResponse,
 )
 from app.core.types import Teammate
-from app.db.questions import fetch_and_mark_inbox, save_human_answer
+from app.db.questions import fetch_and_mark_inbox
 from app.notify.notifiers import Notifier
 from app.utils.formatting import render_inbox
 from fastapi import APIRouter, BackgroundTasks, Depends
@@ -33,8 +35,8 @@ def ask(
     question = ask_question(
         session=session, asker_email=teammate.email, request=body
     )
+    start_question_thread(session=session, question=question, notifier=notifier)
     dispatcher.answer(question_id=question.question_id, background=background)
-    notifier.question_asked(question=question)
     return QuestionResponse(
         question_id=question.question_id,
         recipient_email=question.recipient_email,
@@ -62,13 +64,13 @@ def reply(
     session: Annotated[Session, Depends(get_session)],
     notifier: Annotated[Notifier, Depends(get_notifier)],
 ) -> TextResponse:
-    question = save_human_answer(
-        session=session,
-        question_id=question_id,
-        email=teammate.email,
-        text=body.text,
-    )
-    notifier.question_answered(question=question)
     return TextResponse(
-        text=f"Sent your answer to {question.asker_email}'s agent."
+        text=handle_reply(
+            session=session,
+            question_id=question_id,
+            email=teammate.email,
+            text=body.text,
+            notifier=notifier,
+            from_slack=False,
+        )
     )

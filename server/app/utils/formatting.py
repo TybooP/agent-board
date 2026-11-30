@@ -59,7 +59,18 @@ def render_open_escalation(question: QuestionRecord) -> str:
     return (
         f"- Question `{question.question_id}` from {question.asker_email}: "
         f"{question.text}\n  Your stand-in's guess: {question.stand_in_guess}"
-        "\n  Answer it with the `reply_to_question` tool."
+        f"{render_conversation(question=question)}"
+        "\n  Answer it with the `reply_to_question` tool. End the reply "
+        "with ? to ask them something first."
+    )
+
+
+def render_conversation(question: QuestionRecord) -> str:
+    if not question.messages:
+        return ""
+    return "\n  Conversation so far:" + "".join(
+        f"\n  - {message.author_email}: {message.text}"
+        for message in question.messages
     )
 
 
@@ -81,6 +92,15 @@ def render_inbox(
 
 
 def render_answer_for_me(question: QuestionRecord) -> str:
+    if question.status == "clarifying":
+        return (
+            f"- {question.recipient_email} asked you back about your question "
+            f"`{question.question_id}`: {question.text}\n"
+            f"  They asked: {question.messages[-1].text}\n"
+            "  Answer them with the `reply_to_question` tool. Use facts from "
+            "this session or the user's own words, and check with the user "
+            "before you agree to anything."
+        )
     answerer = (
         question.recipient_email
         if question.answered_by == "human"

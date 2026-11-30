@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.answering.checkout import checkout_repository, choose_branch
+from app.board.threads import start_question_thread
 from app.core.config import (
     CLONE_DEPTH,
     GIT_LOG_LINES,
@@ -18,12 +19,17 @@ from app.core.types import (
 from app.db.questions import (
     fetch_question,
     save_escalation,
-    save_slack_thread,
     save_stand_in_answer,
 )
 from app.db.sessions import fetch_teammate_history
 from app.models.stand_in import StandInModel
-from app.notify.notifiers import Notifier, SlackThread
+from app.notify.notifiers import (
+    Notifier,
+    SlackThread,
+    render_confirmation,
+    render_escalation,
+    render_question_answered,
+)
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -92,8 +98,11 @@ def hand_to_teammate(
         save_escalation(
             session=session, question_id=question.question_id, answer=answer
         )
-    thread = context.notifier.escalate(question=question, guess=answer)
-    save_thread(question=question, thread=thread, context=context)
+    context.notifier.reply_in_thread(
+        thread=question_thread(question=question, context=context),
+        text=render_escalation(guess=answer),
+        mention_email=question.recipient_email,
+    )
     logger.info(f"Question {question.question_id} went to the teammate")
 
 
@@ -104,24 +113,27 @@ def record_stand_in_answer(
         answered = save_stand_in_answer(
             session=session, question_id=question.question_id, answer=answer
         )
-    context.notifier.question_answered(question=answered)
+    thread = question_thread(question=question, context=context)
+    context.notifier.reply_in_thread(
+        thread=thread, text=render_question_answered(question=answered)
+    )
     if question.blocking:
-        thread = context.notifier.ask_to_confirm(
-            question=question, answer=answer
+        context.notifier.reply_in_thread(
+            thread=thread,
+            text=render_confirmation(),
+            mention_email=question.recipient_email,
         )
-        save_thread(question=question, thread=thread, context=context)
     logger.info(f"The stand-in answered question {question.question_id}")
 
 
-def save_thread(
-    question: QuestionRecord, thread: SlackThread, context: AnsweringContext
-) -> None:
-    if not thread.thread_ts:
-        return
+def question_thread(
+    question: QuestionRecord, context: AnsweringContext
+) -> SlackThread:
+    if question.slack_thread_ts:
+        return SlackThread(
+            channel=question.slack_channel, thread_ts=question.slack_thread_ts
+        )
     with Session(context.engine) as session:
-        save_slack_thread(
-            session=session,
-            question_id=question.question_id,
-            channel=thread.channel,
-            thread_ts=thread.thread_ts,
+        return start_question_thread(
+            session=session, question=question, notifier=context.notifier
         )

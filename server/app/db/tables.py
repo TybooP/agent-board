@@ -2,9 +2,9 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from app.core.types import Answerer, NoteKind, QuestionStatus, SessionStatus
-from sqlalchemy import Boolean, DateTime, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -72,4 +72,21 @@ class Questions(Base):
     )
     answered_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    messages: Mapped[list["QuestionMessages"]] = relationship(
+        order_by="QuestionMessages.created_at", lazy="selectin"
+    )
+
+
+class QuestionMessages(Base):
+    __tablename__ = "question_messages"
+
+    message_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    question_id: Mapped[UUID] = mapped_column(
+        ForeignKey("questions.question_id"), index=True
+    )
+    author_email: Mapped[str] = mapped_column(String)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
     )

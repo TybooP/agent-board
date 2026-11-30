@@ -102,9 +102,12 @@ def check_inbox() -> str:
 
 
 @server.tool(
-    description="Answer, or correct the answer to, a question that a "
-    "teammate's agent asked you. Use only the user's own words or an "
-    "answer the user approved."
+    description="Reply in a board question's conversation. Use it to "
+    "answer, or correct the answer to, a question a teammate's agent asked "
+    "you, or to answer a teammate who asked you back about your own "
+    "question. A reply that ends with '?' asks the other side something "
+    "instead of answering. Use facts from this session or the user's own "
+    "words, and never agree to anything for the user without asking them."
 )
 def reply_to_question(question_id: str, answer: str) -> str:
     return read_text(

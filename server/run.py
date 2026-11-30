@@ -77,7 +77,7 @@ def build_notifier() -> Notifier:
         case "slack":
             return SlackNotifier(
                 client=SlackClient(bot_token=SLACK_BOT_TOKEN),
-                mirror_channel=SLACK_MIRROR_CHANNEL,
+                channel=SLACK_MIRROR_CHANNEL,
             )
         case "log":
             return LogNotifier()

@@ -2,8 +2,13 @@ from datetime import datetime
 from uuid import UUID
 
 from app.core.requests import QuestionRequest
-from app.core.types import BoardException, QuestionRecord, StandInAnswer
-from app.db.tables import Questions
+from app.core.types import (
+    BoardException,
+    QuestionRecord,
+    StandInAnswer,
+    ThreadMessage,
+)
+from app.db.tables import QuestionMessages, Questions
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -87,23 +92,36 @@ def save_slack_thread(
     session.commit()
 
 
-def save_human_answer(
+def save_reply(
     session: Session, question_id: UUID, email: str, text: str
 ) -> QuestionRecord:
     row = fetch_question_row(session=session, question_id=question_id)
-    if row.recipient_email != email:
+    if email == row.recipient_email:
+        apply_recipient_reply(row=row, text=text)
+    elif email == row.asker_email and row.status == "clarifying":
+        row.status = "escalated"
+        row.recipient_seen = False
+    else:
         raise BoardException(
-            message="Only the person the question was sent to can answer it",
+            message="Only the person the question was sent to can answer "
+            "it. The asker can reply only when they are asked back.",
             status_code=403,
         )
+    row.messages.append(QuestionMessages(author_email=email, text=text))
+    session.commit()
+    return to_question_record(row=row)
+
+
+def apply_recipient_reply(row: Questions, text: str) -> None:
+    row.asker_seen = False
+    row.recipient_seen = True
+    if text.rstrip().endswith("?"):
+        row.status = "clarifying"
+        return
     row.status = "answered"
     row.answer = text
     row.answered_by = "human"
-    row.asker_seen = False
-    row.recipient_seen = True
     row.answered_at = datetime.now().astimezone()
-    session.commit()
-    return to_question_record(row=row)
 
 
 def fetch_question_row(session: Session, question_id: UUID) -> Questions:
@@ -121,9 +139,9 @@ def fetch_and_mark_inbox(
     answers_for_me = session.scalars(
         select(Questions)
         .where(Questions.asker_email == email)
-        .where(Questions.status == "answered")
+        .where(Questions.status.in_(("answered", "clarifying")))
         .where(Questions.asker_seen.is_(False))
-        .order_by(Questions.answered_at)
+        .order_by(Questions.created_at)
     ).all()
     sent_to_me = session.scalars(
         select(Questions)
@@ -170,4 +188,9 @@ def to_question_record(row: Questions) -> QuestionRecord:
         sources=tuple(row.sources),
         stand_in_guess=row.stand_in_guess,
         slack_channel=row.slack_channel,
+        slack_thread_ts=row.slack_thread_ts,
+        messages=tuple(
+            ThreadMessage(author_email=message.author_email, text=message.text)
+            for message in row.messages
+        ),
     )
