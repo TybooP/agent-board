@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-DEPLOYED_BOARD_URL = "https://agent-board-REPLACE-ME.a.run.app"
+DEPLOYED_BOARD_URL = "https://agent-board-ka7b6hhlha-nw.a.run.app"
 BOARD_URL = os.getenv("AGENT_BOARD_URL", DEPLOYED_BOARD_URL).rstrip("/")
 
 CONFIG_DIRECTORY = Path.home() / ".config" / "agent-board"
