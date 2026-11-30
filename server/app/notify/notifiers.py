@@ -88,9 +88,16 @@ class SlackNotifier:
 def send_direct_message(
     client: SlackClient, email: str, text: str
 ) -> SlackThread:
-    user_id = client.lookup_user_id(email=email)
-    channel = client.open_direct_message(user_id=user_id)
-    thread_ts = client.post_message(channel=channel, text=text)
+    try:
+        user_id = client.lookup_user_id(email=email)
+        channel = client.open_direct_message(user_id=user_id)
+        thread_ts = client.post_message(channel=channel, text=text)
+    except (BoardException, httpx.HTTPError):
+        logger.exception(
+            f"The Slack DM to {email} failed. The question stays in their "
+            "board inbox."
+        )
+        return SlackThread(channel="", thread_ts="")
     return SlackThread(channel=channel, thread_ts=thread_ts)
 
 

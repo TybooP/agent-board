@@ -33,17 +33,15 @@ class SlackClient:
     def post_message(self, channel: str, text: str) -> str:
         body = self._call(
             method="chat.postMessage",
-            payload={"channel": channel, "text": text, "unfurl_links": False},
+            payload={"channel": channel, "text": text, "unfurl_links": "false"},
         )
         message_ts = body.get("ts")
         if not isinstance(message_ts, str):
             raise BoardException(message="Slack returned no message timestamp")
         return message_ts
 
-    def _call(
-        self, method: str, payload: dict[str, str | bool]
-    ) -> dict[str, object]:
-        response = self._http.post(f"/{method}", json=payload)
+    def _call(self, method: str, payload: dict[str, str]) -> dict[str, object]:
+        response = self._http.post(f"/{method}", data=payload)
         response.raise_for_status()
         body = response.json()
         if not isinstance(body, dict) or body.get("ok") is not True:
