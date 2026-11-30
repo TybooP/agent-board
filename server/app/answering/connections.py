@@ -13,6 +13,7 @@ from app.db.sessions import (
     to_session_record,
 )
 from app.models.connections import ConnectionsModel
+from app.notify.notifiers import Notifier, render_new_connection
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -20,7 +21,10 @@ logger = logging.getLogger(__name__)
 
 
 def find_connections(
-    session_id: str, engine: Engine, client: anthropic.Anthropic
+    session_id: str,
+    engine: Engine,
+    client: anthropic.Anthropic,
+    notifier: Notifier,
 ) -> None:
     with Session(engine) as session:
         source = to_session_record(
@@ -48,13 +52,17 @@ def find_connections(
     if not found:
         logger.info(f"No new connections for session {session_id}")
         return
+    by_id = {candidate.session_id: candidate for candidate in candidates}
     with Session(engine) as session:
         save_connections(
-            session=session,
-            source=source,
-            candidates={
-                candidate.session_id: candidate for candidate in candidates
-            },
-            found=found,
+            session=session, source=source, candidates=by_id, found=found
+        )
+    for connection in found:
+        notifier.start_thread(
+            text=render_new_connection(
+                source=source,
+                other=by_id[connection.other_session_id],
+                connection=connection,
+            )
         )
     logger.info(f"Found {len(found)} connections for session {session_id}")

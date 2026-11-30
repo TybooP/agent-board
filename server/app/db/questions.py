@@ -83,6 +83,7 @@ def save_escalation(
     row.stand_in_guess = answer.answer
     row.summary = answer.summary
     row.sources = list(answer.sources)
+    start_waiting(row=row)
     session.commit()
     return to_question_record(row=row)
 
@@ -105,6 +106,7 @@ def save_reply(
     elif email == row.asker_email and row.status == "clarifying":
         row.status = "escalated"
         row.recipient_seen = False
+        start_waiting(row=row)
     else:
         raise BoardException(
             message="Only the person the question was sent to can answer "
@@ -121,11 +123,34 @@ def apply_recipient_reply(row: Questions, text: str, asks_back: bool) -> None:
     row.recipient_seen = True
     if asks_back:
         row.status = "clarifying"
+        start_waiting(row=row)
         return
+    row.waiting_since = None
     row.status = "answered"
     row.answer = text
     row.answered_by = "human"
     row.answered_at = datetime.now().astimezone()
+
+
+def start_waiting(row: Questions) -> None:
+    row.waiting_since = datetime.now().astimezone()
+    row.mentioned = False
+
+
+def fetch_due_reminders(
+    session: Session, waiting_before: datetime
+) -> tuple[QuestionRecord, ...]:
+    rows = session.scalars(
+        select(Questions)
+        .where(Questions.status.in_(("escalated", "clarifying")))
+        .where(Questions.mentioned.is_(False))
+        .where(Questions.waiting_since <= waiting_before)
+    ).all()
+    for row in rows:
+        row.mentioned = True
+    records = tuple(to_question_record(row=row) for row in rows)
+    session.commit()
+    return records
 
 
 def fetch_question_row(session: Session, question_id: UUID) -> Questions:

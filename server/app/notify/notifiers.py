@@ -3,7 +3,14 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
-from app.core.types import BoardException, QuestionRecord
+from app.core.config import REMINDER_DELAY_MINUTES
+from app.core.types import (
+    BoardException,
+    FoundConnection,
+    NoteKind,
+    QuestionRecord,
+    SessionRecord,
+)
 from app.notify.slack_client import SlackClient
 
 logger = logging.getLogger(__name__)
@@ -103,24 +110,37 @@ def render_question_answered(question: QuestionRecord, link: str) -> str:
 
 def render_escalation(question: QuestionRecord, link: str) -> str:
     return (
-        f"your stand-in needs you: {question.summary} <{link}|Details> · "
-        "reply in this thread."
+        f":raised_hand: Handed to *{question.recipient_email}*: "
+        f"{question.summary} <{link}|Details>\n"
+        "They see it in Claude Code. Slack mentions them only if it is still "
+        f"waiting in {REMINDER_DELAY_MINUTES} minutes."
     )
 
 
-def render_confirmation(question: QuestionRecord, link: str) -> str:
+def render_confirmation(question: QuestionRecord) -> str:
     return (
-        "this was marked blocking, so your stand-in answered for you: "
-        f"{question.summary} <{link}|Details> · reply here only if it is "
-        "wrong."
+        "Answered straight away because the question is blocking. "
+        f"*{question.recipient_email}* can correct it here or in Claude Code."
     )
 
 
 def render_asked_back(question: QuestionRecord) -> str:
     return (
-        f"*{question.recipient_email}* asked back: "
-        f"{shorten(text=question.messages[-1].text)} Reply in this thread, "
-        "or your agent answers on its next prompt."
+        f":grey_question: *{question.recipient_email}* asked back: "
+        f"{shorten(text=question.messages[-1].text)}"
+    )
+
+
+def render_reminder(question: QuestionRecord, link: str) -> str:
+    if question.status == "clarifying":
+        return (
+            f"still waiting for you: *{question.recipient_email}* asked "
+            f"{shorten(text=question.messages[-1].text)} <{link}|Details> · "
+            "reply in this thread."
+        )
+    return (
+        f"still waiting for you: {question.summary} <{link}|Details> · reply "
+        "in this thread."
     )
 
 
@@ -128,6 +148,30 @@ def render_asker_reply(question: QuestionRecord) -> str:
     return (
         f"*{question.asker_email}* replied: "
         f"{shorten(text=question.messages[-1].text)}"
+    )
+
+
+NOTE_ICONS = {
+    "goal": ":dart:",
+    "decision": ":compass:",
+    "finding": ":bulb:",
+    "blocker": ":construction:",
+}
+
+
+def render_note(email: str, repo: str, kind: NoteKind, text: str) -> str:
+    return (
+        f"{NOTE_ICONS[kind]} *{email}*'s agent, {kind} in `{repo}`: "
+        f"{shorten(text=text)}"
+    )
+
+
+def render_new_connection(
+    source: SessionRecord, other: SessionRecord, connection: FoundConnection
+) -> str:
+    return (
+        f":link: *{source.email}*'s work connects with *{other.email}*'s: "
+        f"{shorten(text=connection.reason)} _{connection.suggestion}_"
     )
 
 

@@ -3,8 +3,9 @@ GUIDANCE = """You are connected to your team's agent board. Other people's Claud
 
 How to use it:
 - Read the board briefing below. If a teammate works on the same files or problem, tell the user before you start.
-- When you understand the user's goal, call `post_note` with kind `goal`. Later, post a `decision` with its reason, a `finding` that a teammate would want to know, or a `blocker` when you are stuck.
-- Before you dig into code that a teammate owns or changed recently, call `search_board`. If you still need context that only they have, call `ask_teammate`. A stand-in agent answers for them from their board history and their code. The answer comes back on a later prompt, so continue with other work while you wait.
+- When you understand the user's goal, call `post_note` with kind `goal`. As you work, post a `decision` with its reason, a `finding` that a teammate would want to know, or a `blocker` when you are stuck. Notes appear in the team's Slack channel, so keep each one to a sentence or two.
+- Work with teammates' agents freely. Call `search_board` first, and call `ask_teammate` whenever a teammate's context would help: why something is built the way it is, what they are doing next, or whether your change affects them. A stand-in agent answers from their board history and their code, and it rarely needs to involve the person, so asking is cheap. The answer comes back on a later prompt, so continue with other work while you wait.
+- Involve people rarely. Use `blocking` only when you truly cannot continue.
 - Answers and questions from the board arrive as extra context on later prompts.
 
 When a board item is marked WAITING FOR THE USER:

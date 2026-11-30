@@ -6,6 +6,7 @@ from app.answering.connections import find_connections
 from app.core.types import BoardException
 from app.db.sessions import fetch_summary_input, save_session_summary
 from app.models.session_summary import SessionSummaryModel
+from app.notify.notifiers import Notifier
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 class SummaryContext:
     engine: Engine
     anthropic_client: anthropic.Anthropic
+    notifier: Notifier
 
 
 def summarize_session(session_id: str, context: SummaryContext) -> None:
@@ -39,6 +41,7 @@ def summarize_session(session_id: str, context: SummaryContext) -> None:
             session_id=session_id,
             engine=context.engine,
             client=context.anthropic_client,
+            notifier=context.notifier,
         )
     except BoardException:
         logger.exception(f"Finding connections failed for {session_id}")

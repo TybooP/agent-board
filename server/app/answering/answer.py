@@ -106,7 +106,6 @@ def hand_to_teammate(
             question=escalated,
             link=details_link(question_id=question.question_id),
         ),
-        mention_email=question.recipient_email,
     )
     logger.info(f"Question {question.question_id} went to the teammate")
 
@@ -127,8 +126,7 @@ def record_stand_in_answer(
     if question.blocking:
         context.notifier.reply_in_thread(
             thread=thread,
-            text=render_confirmation(question=answered, link=link),
-            mention_email=question.recipient_email,
+            text=render_confirmation(question=answered),
         )
     logger.info(f"The stand-in answered question {question.question_id}")
 

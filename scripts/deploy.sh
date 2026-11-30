@@ -51,7 +51,7 @@ create_infrastructure() {
   gcloud services enable --project "${PROJECT}" run.googleapis.com \
     sqladmin.googleapis.com cloudtasks.googleapis.com \
     secretmanager.googleapis.com artifactregistry.googleapis.com \
-    cloudbuild.googleapis.com
+    cloudbuild.googleapis.com cloudscheduler.googleapis.com
 
   gcloud artifacts repositories describe "${NAME}" --project "${PROJECT}" \
     --location "${REGION}" >/dev/null 2>&1 \
@@ -161,6 +161,21 @@ build_and_deploy() {
   fi
 }
 
+ensure_sweep_job() {
+  local url action
+  url="$(service_url)"
+  action=create
+  if gcloud scheduler jobs describe "${NAME}-sweep" --project "${PROJECT}" \
+    --location "${REGION}" >/dev/null 2>&1; then
+    action=update
+  fi
+  gcloud scheduler jobs "${action}" http "${NAME}-sweep" \
+    --project "${PROJECT}" --location "${REGION}" \
+    --schedule "*/10 * * * *" --uri "${url}/tasks/sweep" \
+    --http-method POST --oidc-service-account-email "${TASKS_ACCOUNT}" \
+    --oidc-token-audience "${url}" >/dev/null
+}
+
 write_board_url() {
   local url settings
   url="$(service_url)"
@@ -178,4 +193,5 @@ check_secrets
 create_infrastructure
 grant_access
 build_and_deploy
+ensure_sweep_job
 write_board_url

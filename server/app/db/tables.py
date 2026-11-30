@@ -72,6 +72,12 @@ class Questions(Base):
     sources: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     stand_in_guess: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    waiting_since: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    mentioned: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     slack_channel: Mapped[str] = mapped_column(String, default="")
     slack_thread_ts: Mapped[str] = mapped_column(String, default="", index=True)
     asker_seen: Mapped[bool] = mapped_column(Boolean, default=False)

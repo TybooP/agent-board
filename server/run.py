@@ -64,7 +64,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     )
     anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
     summary_context = SummaryContext(
-        engine=engine, anthropic_client=anthropic_client
+        engine=engine, anthropic_client=anthropic_client, notifier=notifier
     )
     reply_context = ReplyContext(
         engine=engine, notifier=notifier, anthropic_client=anthropic_client

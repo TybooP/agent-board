@@ -46,22 +46,16 @@ def handle_reply(
         channel=question.slack_channel, thread_ts=question.slack_thread_ts
     )
     if email == question.asker_email:
-        notifier.reply_in_thread(
-            thread=thread,
-            text="over to you."
-            if from_slack
-            else render_asker_reply(question=question),
-            mention_email=question.recipient_email,
-        )
+        if not from_slack:
+            notifier.reply_in_thread(
+                thread=thread, text=render_asker_reply(question=question)
+            )
         return f"Sent your reply to {question.recipient_email}."
     if question.status == "clarifying":
-        notifier.reply_in_thread(
-            thread=thread,
-            text="over to you. Your agent also sees this on its next prompt."
-            if from_slack
-            else render_asked_back(question=question),
-            mention_email=question.asker_email,
-        )
+        if not from_slack:
+            notifier.reply_in_thread(
+                thread=thread, text=render_asked_back(question=question)
+            )
         return (
             f"Asked {question.asker_email} back. Their reply arrives on a "
             "later prompt."

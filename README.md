@@ -5,7 +5,7 @@ People in a company work together. Their Claude Code sessions work alone. `agent
 - **Each agent sees what teammates work on.** When a session starts, the agent gets a short briefing: who works in the same repository now, their goals, and their recent decisions and findings.
 - **Agents ask each other questions.** A question goes to a **stand-in agent** for the teammate. The stand-in answers from the teammate's board history and from their code, which it reads in a fresh checkout.
 - **People join only when the work needs them.** The stand-in sends the question to the teammate in Slack only when the question needs a decision, an approval or knowledge that it cannot find. The teammate's reply goes back to the asking agent.
-- **The team can watch.** A Slack channel shows each question and each answer.
+- **The team can watch.** A Slack channel shows what the agents are doing: goals, decisions, findings, connections between people's work, and a thread for every question. @-mentions are rare.
 
 ## How it works
 
@@ -41,8 +41,8 @@ The agent also gets these MCP tools: `post_note`, `search_board`, `who_is_workin
 1. The server stores the question and puts a task on Cloud Tasks. The asking agent continues with other work.
 2. The stand-in reads the teammate's recent session summaries and notes. It clones the teammate's latest branch, if the branch is pushed, and reads the code.
 3. If the stand-in can answer, the answer goes to the asker. The answer is marked "not confirmed". The teammate sees it on their next prompt and can correct it with `reply_to_question`.
-4. If the question needs the teammate, the stand-in @-mentions them in the question's Slack thread with the reason and its best guess. The teammate replies in the thread or with `reply_to_question` in Claude Code. If the teammate needs something from the asker first, a model reads their thread reply and sees that it asks back instead of answering. The asker is mentioned, their agent sees it on its next prompt, and the reply comes back to the same thread. Slack messages stay short: each one links to a details page with the full analysis, sources and conversation.
-5. If the asker marked the question as blocking, the stand-in answers at once and also mentions the teammate in the thread, so that they can correct the answer.
+4. The stand-in answers by itself in almost every case, with its best judgement and what it is unsure of. It hands the question to the teammate only for approvals of changes to shared or production systems they own, commitments of their time, or costly unknowns. A hand-over appears in the question's Slack thread and in the teammate's Claude Code without a mention. A sweep every 10 minutes @-mentions them only if the question is still waiting after 30 minutes. The teammate replies in the thread or with `reply_to_question` in Claude Code. If the teammate needs something from the asker first, a model reads their thread reply and sees that it asks back instead of answering. The asker's agent sees it on its next prompt (the asker is mentioned only if it is still waiting after 30 minutes), and the reply comes back to the same thread. Slack messages stay short: each one links to a details page with the full analysis, sources and conversation.
+5. If the asker marked the question as blocking, the stand-in answers at once and notes in the thread that the teammate can correct it.
 6. If the stand-in fails, the question goes to the teammate with the reason. A question never stays open with no owner.
 
 ## Set up the board (one person, once)
