@@ -20,11 +20,9 @@ for account in agent-board-run agent-board-tasks; do
     || gcloud iam service-accounts create "${account}" --project "${PROJECT}"
 done
 
-for role in roles/cloudsql.client roles/cloudtasks.enqueuer \
-  roles/secretmanager.secretAccessor; do
-  gcloud projects add-iam-policy-binding "${PROJECT}" --condition None \
-    --member "serviceAccount:${RUN_ACCOUNT}" --role "${role}" >/dev/null
-done
+gcloud projects add-iam-policy-binding "${PROJECT}" --condition None \
+  --member "serviceAccount:${RUN_ACCOUNT}" --role roles/cloudsql.client \
+  >/dev/null
 
 gcloud iam service-accounts add-iam-policy-binding "${TASKS_ACCOUNT}" \
   --project "${PROJECT}" --member "serviceAccount:${RUN_ACCOUNT}" \
@@ -55,5 +53,10 @@ gcloud tasks queues describe "${QUEUE_NAME}" --project "${PROJECT}" \
   || gcloud tasks queues create "${QUEUE_NAME}" --project "${PROJECT}" \
     --location "${REGION}" --max-concurrent-dispatches 5 --max-attempts 3 \
     --min-backoff 30s --max-backoff 600s
+
+gcloud tasks queues add-iam-policy-binding "${QUEUE_NAME}" \
+  --project "${PROJECT}" --location "${REGION}" \
+  --member "serviceAccount:${RUN_ACCOUNT}" --role roles/cloudtasks.enqueuer \
+  >/dev/null
 
 echo "Done. Next: make secrets PROJECT=${PROJECT}"
