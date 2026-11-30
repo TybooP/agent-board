@@ -6,7 +6,7 @@ These are the Python conventions for this repository.
 
 - `server/` is the board service on Cloud Run. It mirrors the engine service skeleton: `run.py`, `app/core`, `app/db`, `app/endpoints`, `app/models`, an orchestration folder (`app/answering`, `app/board`), `app/notify` and `app/utils`. Services have no `__init__.py` files.
 - `plugin/` is the Claude Code plugin. `plugin/src/agent_board` is a package, so it has `__init__.py` files.
-- `scripts/` and the `Makefile` hold the GCP setup and deploy steps.
+- `scripts/deploy.sh` sets up GCP and deploys. It skips what already exists, so it runs on every deploy.
 
 ## Tools
 
