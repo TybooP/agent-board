@@ -58,13 +58,20 @@ def render_active(sessions: tuple[SessionRecord, ...]) -> str:
 
 def render_open_escalation(question: QuestionRecord) -> str:
     return (
-        f"- Question `{question.question_id}` from {question.asker_email}: "
-        f"{question.text}\n  Your stand-in's guess: {question.stand_in_guess}"
-        f"{render_conversation(question=question)}"
-        f"\n  Details: {details_link(question_id=question.question_id)}"
-        "\n  Answer it, or ask them something back, with the "
-        "`reply_to_question` tool."
+        f"- WAITING FOR THE USER · question `{question.question_id}` from "
+        f"{question.asker_email}: {question.text}\n"
+        f"  Summary: {brief(question=question)}\n"
+        f"  Details: {details_link(question_id=question.question_id)}"
+        f"{render_conversation(question=question)}\n"
+        "  Reply with `reply_to_question` only in the user's own words. Set "
+        "`asks_back` when they ask something back."
     )
+
+
+def brief(question: QuestionRecord) -> str:
+    text = question.summary or question.stand_in_guess or question.answer
+    flat = " ".join(text.split())
+    return flat if len(flat) <= 280 else f"{flat[:279]}…"
 
 
 def render_conversation(question: QuestionRecord) -> str:
@@ -94,28 +101,26 @@ def render_inbox(
 
 
 def render_answer_for_me(question: QuestionRecord) -> str:
+    link = details_link(question_id=question.question_id)
     if question.status == "clarifying":
         return (
-            f"- {question.recipient_email} asked you back about your question "
-            f"`{question.question_id}`: {question.text}\n"
+            f"- WAITING FOR THE USER · {question.recipient_email} asked back "
+            f"about your question `{question.question_id}`: {question.text}\n"
             f"  They asked: {question.messages[-1].text}\n"
-            "  Answer them with the `reply_to_question` tool. Use facts from "
-            "this session or the user's own words, and check with the user "
-            "before you agree to anything."
+            f"  Details: {link}\n"
+            "  Answer with `reply_to_question` from facts in this session or "
+            "the user's own words. Check with the user before you agree to "
+            "anything."
         )
     answerer = (
         question.recipient_email
         if question.answered_by == "human"
         else f"{question.recipient_email}'s stand-in (not confirmed by them)"
     )
-    sources = (
-        f"\n  Sources: {', '.join(question.sources)}"
-        if question.sources
-        else ""
-    )
     return (
         f"- {answerer} answered your question: {question.text}\n"
-        f"  Answer: {question.answer}{sources}"
+        f"  Answer: {question.answer}\n"
+        f"  Details: {link}"
     )
 
 
@@ -125,8 +130,10 @@ def render_sent_to_me(question: QuestionRecord) -> str:
     return (
         f"- Your stand-in answered {question.asker_email} for you "
         f"(question `{question.question_id}`): {question.text}\n"
-        f"  It said: {question.answer}\n"
-        "  If that is wrong, correct it with the `reply_to_question` tool."
+        f"  Summary: {brief(question=question)}\n"
+        f"  Details: {details_link(question_id=question.question_id)}\n"
+        "  Tell the user in one line. If they say it is wrong, correct it "
+        "with `reply_to_question`."
     )
 
 
