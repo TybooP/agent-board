@@ -1,0 +1,58 @@
+from datetime import datetime, timedelta
+
+from app.core.config import ALLOWED_DOMAIN, QUESTIONS_PER_HOUR_LIMIT
+from app.core.exceptions import BoardException
+from app.core.requests import QuestionRequest
+from app.core.types import QuestionRecord
+from app.db.questions import NewQuestion, count_questions_since, save_question
+from app.db.sessions import fetch_latest_teammate_in_repo
+from sqlalchemy.orm import Session
+
+
+def ask_question(
+    session: Session, asker_email: str, request: QuestionRequest
+) -> QuestionRecord:
+    recent = count_questions_since(
+        session=session,
+        asker_email=asker_email,
+        since=datetime.now().astimezone() - timedelta(hours=1),
+    )
+    if recent >= QUESTIONS_PER_HOUR_LIMIT:
+        raise BoardException(
+            message=f"You asked {recent} questions in the last hour. "
+            f"The limit is {QUESTIONS_PER_HOUR_LIMIT}.",
+            status_code=429,
+        )
+    recipient_email = choose_recipient(
+        session=session, asker_email=asker_email, request=request
+    )
+    return save_question(
+        session=session,
+        question=NewQuestion(
+            asker_email=asker_email,
+            recipient_email=recipient_email,
+            repo=request.repo,
+            text=request.text,
+            blocking=request.blocking,
+        ),
+    )
+
+
+def choose_recipient(
+    session: Session, asker_email: str, request: QuestionRequest
+) -> str:
+    if not request.recipient_email:
+        return fetch_latest_teammate_in_repo(
+            session=session, repo=request.repo, exclude_email=asker_email
+        )
+    recipient_email = request.recipient_email.strip().lower()
+    if recipient_email == asker_email:
+        raise BoardException(
+            message="You cannot ask yourself a question", status_code=400
+        )
+    if not recipient_email.endswith(f"@{ALLOWED_DOMAIN}"):
+        raise BoardException(
+            message=f"The recipient must have an @{ALLOWED_DOMAIN} email",
+            status_code=400,
+        )
+    return recipient_email

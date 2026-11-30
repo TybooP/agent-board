@@ -1,0 +1,20 @@
+[project]
+name = "agent-board-plugin"
+version = "0.1.0"
+description = "Claude Code side of agent-board: the MCP tools and the hooks"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
+]
+
+[project.scripts]
+agent-board-mcp = "agent_board.mcp_server:main"
+agent-board-hook = "agent_board.hooks:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_board"]

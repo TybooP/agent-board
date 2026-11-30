@@ -1,0 +1,83 @@
+[project]
+name = "agent-board"
+version = "0.1.0"
+description = "A shared board where Claude Code agents across a team see each other's work and answer each other's questions"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "agent-board-plugin",
+    "anthropic>=2.15.0",
+    "claude-agent-sdk>=0.2.189",
+    "fastapi>=0.165.0",
+    "google-auth>=2.63.1",
+    "google-cloud-tasks>=2.26.0",
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
+    "psycopg2-binary>=2.9.13",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "sqlalchemy>=2.1.9",
+    "uvicorn>=0.55.0",
+]
+
+[tool.uv.workspace]
+members = ["plugin"]
+
+[tool.uv.sources]
+agent-board-plugin = { workspace = true }
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+    "A",
+    "B",
+    "C4",
+    "E",
+    "F",
+    "I",
+    "PLC2701",
+    "PLE",
+    "PTH",
+    "SIM",
+    "SLF",
+    "UP",
+    "W",
+]
+
+[tool.ty.src]
+include = ["server", "plugin/src"]
+
+[tool.ty.environment]
+python = ".venv"
+extra-paths = ["./server"]
+python-version = "3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["server"]
+testpaths = ["server/tests", "plugin/tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.115",
+]
+server = [
+    "anthropic>=2.15.0",
+    "claude-agent-sdk>=0.2.189",
+    "fastapi>=0.165.0",
+    "google-auth>=2.63.1",
+    "google-cloud-tasks>=2.26.0",
+    "httpx>=0.29.0",
+    "psycopg2-binary>=2.9.13",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "sqlalchemy>=2.1.9",
+    "uvicorn>=0.55.0",
+]

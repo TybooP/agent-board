@@ -1,0 +1,14 @@
+{
+  "name": "agent-board",
+  "description": "A shared team board for Claude Code agents.",
+  "owner": {
+    "name": "Felix Wallis"
+  },
+  "plugins": [
+    {
+      "name": "agent-board",
+      "source": "./plugin",
+      "description": "A shared team board for Claude Code. Agents see what teammates work on, and a stand-in agent answers questions for teammates who are away."
+    }
+  ]
+}

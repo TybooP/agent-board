@@ -1,0 +1,10 @@
+{
+  "name": "agent-board",
+  "version": "0.1.0",
+  "description": "A shared team board for Claude Code. Agents see what teammates work on, and a stand-in agent answers questions for teammates who are away.",
+  "author": {
+    "name": "Felix Wallis"
+  },
+  "repository": "https://github.com/felixwallis/agent-board",
+  "license": "MIT"
+}
