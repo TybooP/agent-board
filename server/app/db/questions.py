@@ -155,7 +155,7 @@ def fetch_and_mark_inbox(
     answers_for_me = session.scalars(
         select(Questions)
         .where(Questions.asker_email == email)
-        .where(Questions.status != "pending")
+        .where(Questions.status == "answered")
         .where(Questions.asker_seen.is_(False))
         .order_by(Questions.created_at)
     ).all()
