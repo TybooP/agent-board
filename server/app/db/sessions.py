@@ -4,8 +4,8 @@ from datetime import datetime, timedelta
 from app.core.requests import SessionPlaceRequest, SessionTurnRequest
 from app.core.types import BoardException, SessionRecord, TeammateHistory
 from app.db.notes import fetch_teammate_notes
-from app.db.tables import Sessions
-from sqlalchemy import case, select
+from app.db.tables import Connections, OrgContext, Sessions
+from sqlalchemy import case, delete, or_, select
 from sqlalchemy.orm import Session
 
 
@@ -212,3 +212,26 @@ def fetch_latest_session_id(
         .order_by(Sessions.updated_at.desc())
         .limit(1)
     )
+
+
+def delete_session(session: Session, email: str, session_id: str) -> None:
+    row = session.get(Sessions, session_id)
+    if row is None:
+        return
+    if row.email != email:
+        raise BoardException(
+            message="This session belongs to someone else", status_code=403
+        )
+    session.execute(
+        delete(Connections).where(
+            or_(
+                Connections.first_session_id == session_id,
+                Connections.second_session_id == session_id,
+            )
+        )
+    )
+    session.execute(
+        delete(OrgContext).where(OrgContext.session_id == session_id)
+    )
+    session.delete(row)
+    session.commit()

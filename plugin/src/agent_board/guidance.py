@@ -6,4 +6,6 @@ GUIDANCE = """You share a team board with your teammates' Claude Code agents. Wh
 - When a teammate's work relates to or contradicts the user's, tell the user briefly. When something is waiting for the user, tell them, and reply only with their words. Never commit the user to anything.
 - Never post secrets or personal data."""
 
-PAUSED_NOTICE = """Agent board sharing is paused on this computer, so this session is not on the team board. To share again, run `rm ~/.config/agent-board/paused`."""
+PRIVATE_NOTICE = """This session is private, so it is not on the team board. Do not post to the board or ask teammates from it. The user can share it with /agent-board:share, unless a `.agent-board-private` file or `~/.config/agent-board/paused` turns sharing off."""
+
+SHARED_NOTICE = """This session is on the team board again."""

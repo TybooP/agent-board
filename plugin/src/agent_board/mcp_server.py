@@ -8,7 +8,7 @@ from agent_board.core.api import (
     post_to_board,
     read_text,
 )
-from agent_board.core.pause import is_paused
+from agent_board.core.privacy import sharing_is_off
 from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.guidance import GUIDANCE
 
@@ -71,9 +71,9 @@ def current_repository() -> RepositoryState:
 
 
 def refuse_when_paused() -> None:
-    if is_paused():
+    if sharing_is_off(directory=Path.cwd()):
         raise BoardClientException(
-            message="Board sharing is paused on this computer."
+            message="Board sharing is off for this folder or computer."
         )
 
 

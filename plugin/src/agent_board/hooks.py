@@ -10,11 +10,11 @@ from agent_board.core.api import (
     post_to_board,
     read_text,
 )
-from agent_board.core.pause import is_paused
+from agent_board.core.privacy import is_private, mark_private, mark_shared
 from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.core.settings import TRANSCRIPT_TAIL_MAX_CHARACTERS
 from agent_board.core.transcript import read_transcript_tail
-from agent_board.guidance import GUIDANCE, PAUSED_NOTICE
+from agent_board.guidance import GUIDANCE, PRIVATE_NOTICE, SHARED_NOTICE
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class HookInput:
     session_id: str
     cwd: Path
     transcript_path: Path
+    prompt: str
 
 
 def main() -> None:
@@ -32,7 +33,7 @@ def main() -> None:
             case "session-start":
                 on_session_start(hook_input=hook_input)
             case "user-prompt-submit":
-                on_user_prompt_submit()
+                on_user_prompt_submit(hook_input=hook_input)
             case "stop":
                 on_stop(hook_input=hook_input)
             case "session-end":
@@ -49,18 +50,20 @@ def read_hook_input(text: str) -> HookInput:
     session_id = payload.get("session_id")
     cwd = payload.get("cwd")
     transcript_path = payload.get("transcript_path", "")
+    prompt = payload.get("prompt", "")
     if not isinstance(session_id, str) or not isinstance(cwd, str):
         raise BoardClientException(message="The hook input has no session")
     return HookInput(
         session_id=session_id,
         cwd=Path(cwd),
         transcript_path=Path(transcript_path),
+        prompt=prompt if isinstance(prompt, str) else "",
     )
 
 
 def on_session_start(hook_input: HookInput) -> None:
-    if is_paused():
-        emit_context(event_name="SessionStart", text=PAUSED_NOTICE)
+    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
+        emit_context(event_name="SessionStart", text=PRIVATE_NOTICE)
         return
     state = read_repository_state(directory=hook_input.cwd)
     body = post_to_board(
@@ -73,14 +76,28 @@ def on_session_start(hook_input: HookInput) -> None:
     )
 
 
-def on_user_prompt_submit() -> None:
+def on_user_prompt_submit(hook_input: HookInput) -> None:
+    words = hook_input.prompt.split()
+    command = words[0] if words else ""
+    if command in ("/agent-board:private", "/private"):
+        mark_private(session_id=hook_input.session_id)
+        post_to_board(
+            path="/api/sessions/forget",
+            body={"session_id": hook_input.session_id},
+        )
+        emit_context(event_name="UserPromptSubmit", text=PRIVATE_NOTICE)
+        return
+    if command in ("/agent-board:share", "/share"):
+        mark_shared(session_id=hook_input.session_id)
+        emit_context(event_name="UserPromptSubmit", text=SHARED_NOTICE)
+        return
     text = read_text(body=get_from_board(path="/api/inbox", params={}))
     if text:
         emit_context(event_name="UserPromptSubmit", text=text)
 
 
 def on_stop(hook_input: HookInput) -> None:
-    if is_paused():
+    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
         return
     state = read_repository_state(directory=hook_input.cwd)
     post_to_board(
@@ -98,7 +115,7 @@ def on_stop(hook_input: HookInput) -> None:
 
 
 def on_session_end(hook_input: HookInput) -> None:
-    if is_paused():
+    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
         return
     state = read_repository_state(directory=hook_input.cwd)
     post_to_board(

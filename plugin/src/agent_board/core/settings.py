@@ -7,6 +7,8 @@ BOARD_URL = os.getenv("AGENT_BOARD_URL", DEPLOYED_BOARD_URL).rstrip("/")
 CONFIG_DIRECTORY = Path.home() / ".config" / "agent-board"
 TOKEN_FILE = CONFIG_DIRECTORY / "identity-token.json"
 PAUSE_FILE = CONFIG_DIRECTORY / "paused"
+PRIVATE_SESSIONS_DIRECTORY = CONFIG_DIRECTORY / "private-sessions"
+PRIVATE_FOLDER_MARKER = ".agent-board-private"
 
 TOKEN_REFRESH_MARGIN_SECONDS = 300
 GCLOUD_TIMEOUT_SECONDS = 30

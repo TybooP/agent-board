@@ -6,12 +6,14 @@ from app.core.auth import verify_teammate
 from app.core.config import SUMMARY_INTERVAL_SECONDS
 from app.core.dependencies import get_dispatcher, get_session
 from app.core.requests import (
+    SessionIdRequest,
     SessionPlaceRequest,
     SessionTurnRequest,
     TextResponse,
 )
 from app.core.types import Teammate
 from app.db.sessions import (
+    delete_session,
     save_session_end,
     save_session_start,
     save_session_turn,
@@ -69,3 +71,15 @@ def end_session(
     if summary_due:
         dispatcher.summarize(session_id=body.session_id, background=background)
     return TextResponse(text="")
+
+
+@router.post("/forget")
+def forget_session(
+    body: SessionIdRequest,
+    teammate: Annotated[Teammate, Depends(verify_teammate)],
+    session: Annotated[Session, Depends(get_session)],
+) -> TextResponse:
+    delete_session(
+        session=session, email=teammate.email, session_id=body.session_id
+    )
+    return TextResponse(text="This session is off the team board.")

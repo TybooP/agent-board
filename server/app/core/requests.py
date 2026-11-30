@@ -44,3 +44,7 @@ class TextResponse(BaseModel):
 class QuestionResponse(BaseModel):
     question_id: UUID
     recipient_email: str
+
+
+class SessionIdRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=200)
