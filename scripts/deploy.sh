@@ -86,6 +86,12 @@ create_infrastructure() {
       --project "${PROJECT}" --data-file -
   fi
 
+  if ! gcloud secrets describe agent-board-link-secret --project "${PROJECT}" \
+    >/dev/null 2>&1; then
+    openssl rand -hex 32 | tr -d '\n' | gcloud secrets create \
+      agent-board-link-secret --project "${PROJECT}" --data-file -
+  fi
+
   gcloud tasks queues describe "${NAME}" --project "${PROJECT}" \
     --location "${REGION}" >/dev/null 2>&1 \
     || gcloud tasks queues create "${NAME}" --project "${PROJECT}" \
@@ -103,7 +109,8 @@ grant_access() {
   gcloud iam service-accounts add-iam-policy-binding "${TASKS_ACCOUNT}" \
     --project "${PROJECT}" --member "${member}" \
     --role roles/iam.serviceAccountUser >/dev/null
-  for secret in agent-board-db-password "${SECRETS[@]}"; do
+  for secret in agent-board-db-password agent-board-link-secret \
+    "${SECRETS[@]}"; do
     gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT}" \
       --member "${member}" --role roles/secretmanager.secretAccessor >/dev/null
   done
@@ -127,6 +134,7 @@ build_and_deploy() {
     --format 'value(projectNumber)')"
 
   secrets="DB_PASSWORD=agent-board-db-password:latest"
+  secrets+=",LINK_SECRET=agent-board-link-secret:latest"
   secrets+=",ANTHROPIC_API_KEY=projects/${anthropic_number}/secrets/${ANTHROPIC_NAME}:latest"
   secrets+=",GITHUB_TOKEN=agent-board-github-token:latest"
   if [ "${NOTIFIER}" = "slack" ]; then

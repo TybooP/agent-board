@@ -105,14 +105,18 @@ def check_inbox() -> str:
     description="Reply in a board question's conversation. Use it to "
     "answer, or correct the answer to, a question a teammate's agent asked "
     "you, or to answer a teammate who asked you back about your own "
-    "question. A reply that ends with '?' asks the other side something "
-    "instead of answering. Use facts from this session or the user's own "
-    "words, and never agree to anything for the user without asking them."
+    "question. Set asks_back to true only when you need something from the "
+    "asker before you can answer. Keep replies short, use facts from this "
+    "session or the user's own words, and never agree to anything for the "
+    "user without asking them."
 )
-def reply_to_question(question_id: str, answer: str) -> str:
+def reply_to_question(
+    question_id: str, reply: str, asks_back: bool = False
+) -> str:
     return read_text(
         body=post_to_board(
-            path=f"/api/questions/{question_id}/reply", body={"text": answer}
+            path=f"/api/questions/{question_id}/reply",
+            body={"text": reply, "asks_back": asks_back},
         )
     )
 

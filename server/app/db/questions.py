@@ -4,11 +4,12 @@ from uuid import UUID
 from app.core.requests import QuestionRequest
 from app.core.types import (
     BoardException,
+    PendingReply,
     QuestionRecord,
     StandInAnswer,
     ThreadMessage,
 )
-from app.db.tables import QuestionMessages, Questions
+from app.db.tables import PendingReplies, QuestionMessages, Questions
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -66,6 +67,7 @@ def save_stand_in_answer(
     row = fetch_question_row(session=session, question_id=question_id)
     row.status = "answered"
     row.answer = answer.answer
+    row.summary = answer.summary
     row.answered_by = "stand_in"
     row.sources = list(answer.sources)
     row.answered_at = datetime.now().astimezone()
@@ -75,12 +77,14 @@ def save_stand_in_answer(
 
 def save_escalation(
     session: Session, question_id: UUID, answer: StandInAnswer
-) -> None:
+) -> QuestionRecord:
     row = fetch_question_row(session=session, question_id=question_id)
     row.status = "escalated"
     row.stand_in_guess = answer.answer
+    row.summary = answer.summary
     row.sources = list(answer.sources)
     session.commit()
+    return to_question_record(row=row)
 
 
 def save_slack_thread(
@@ -93,11 +97,11 @@ def save_slack_thread(
 
 
 def save_reply(
-    session: Session, question_id: UUID, email: str, text: str
+    session: Session, question_id: UUID, email: str, text: str, asks_back: bool
 ) -> QuestionRecord:
     row = fetch_question_row(session=session, question_id=question_id)
     if email == row.recipient_email:
-        apply_recipient_reply(row=row, text=text)
+        apply_recipient_reply(row=row, text=text, asks_back=asks_back)
     elif email == row.asker_email and row.status == "clarifying":
         row.status = "escalated"
         row.recipient_seen = False
@@ -112,10 +116,10 @@ def save_reply(
     return to_question_record(row=row)
 
 
-def apply_recipient_reply(row: Questions, text: str) -> None:
+def apply_recipient_reply(row: Questions, text: str, asks_back: bool) -> None:
     row.asker_seen = False
     row.recipient_seen = True
-    if text.rstrip().endswith("?"):
+    if asks_back:
         row.status = "clarifying"
         return
     row.status = "answered"
@@ -187,6 +191,7 @@ def to_question_record(row: Questions) -> QuestionRecord:
         answered_by=row.answered_by,
         sources=tuple(row.sources),
         stand_in_guess=row.stand_in_guess,
+        summary=row.summary,
         slack_channel=row.slack_channel,
         slack_thread_ts=row.slack_thread_ts,
         messages=tuple(
@@ -194,3 +199,24 @@ def to_question_record(row: Questions) -> QuestionRecord:
             for message in row.messages
         ),
     )
+
+
+def save_pending_reply(
+    session: Session, question_id: UUID, email: str, text: str
+) -> UUID:
+    row = PendingReplies(question_id=question_id, author_email=email, text=text)
+    session.add(row)
+    session.commit()
+    return row.reply_id
+
+
+def take_pending_reply(session: Session, reply_id: UUID) -> PendingReply | None:
+    row = session.get(PendingReplies, reply_id)
+    if row is None:
+        return None
+    pending = PendingReply(
+        question_id=row.question_id, email=row.author_email, text=row.text
+    )
+    session.delete(row)
+    session.commit()
+    return pending

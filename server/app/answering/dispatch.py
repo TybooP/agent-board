@@ -5,6 +5,7 @@ from uuid import UUID
 
 from app.answering.answer import AnsweringContext, answer_question
 from app.answering.summarize import SummaryContext, summarize_session
+from app.board.replies import ReplyContext, classify_and_handle_reply
 from fastapi import BackgroundTasks
 from google.api_core.exceptions import AlreadyExists
 from google.cloud import tasks_v2
@@ -21,15 +22,21 @@ class Dispatcher(Protocol):
         self, session_id: str, background: BackgroundTasks
     ) -> None: ...
 
+    def classify_reply(
+        self, reply_id: UUID, background: BackgroundTasks
+    ) -> None: ...
+
 
 class InlineDispatcher:
     def __init__(
         self,
         answering_context: AnsweringContext,
         summary_context: SummaryContext,
+        reply_context: ReplyContext,
     ):
         self._answering_context = answering_context
         self._summary_context = summary_context
+        self._reply_context = reply_context
 
     def answer(self, question_id: UUID, background: BackgroundTasks) -> None:
         background.add_task(
@@ -43,6 +50,15 @@ class InlineDispatcher:
             summarize_session,
             session_id=session_id,
             context=self._summary_context,
+        )
+
+    def classify_reply(
+        self, reply_id: UUID, background: BackgroundTasks
+    ) -> None:
+        background.add_task(
+            classify_and_handle_reply,
+            reply_id=reply_id,
+            context=self._reply_context,
         )
 
 
@@ -68,6 +84,11 @@ class CloudTasksDispatcher:
 
     def summarize(self, session_id: str, background: BackgroundTasks) -> None:
         self._create(path=f"/tasks/summarize/{session_id}", name="")
+
+    def classify_reply(
+        self, reply_id: UUID, background: BackgroundTasks
+    ) -> None:
+        self._create(path=f"/tasks/reply/{reply_id}", name=f"reply-{reply_id}")
 
     def _create(self, path: str, name: str) -> None:
         task = tasks_v2.Task(

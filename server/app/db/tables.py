@@ -63,6 +63,7 @@ class Questions(Base):
     answered_by: Mapped[Answerer | None] = mapped_column(String, nullable=True)
     sources: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     stand_in_guess: Mapped[str] = mapped_column(Text, default="")
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
     slack_channel: Mapped[str] = mapped_column(String, default="")
     slack_thread_ts: Mapped[str] = mapped_column(String, default="", index=True)
     asker_seen: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -84,6 +85,20 @@ class QuestionMessages(Base):
     message_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     question_id: Mapped[UUID] = mapped_column(
         ForeignKey("questions.question_id"), index=True
+    )
+    author_email: Mapped[str] = mapped_column(String)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PendingReplies(Base):
+    __tablename__ = "pending_replies"
+
+    reply_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    question_id: Mapped[UUID] = mapped_column(
+        ForeignKey("questions.question_id")
     )
     author_email: Mapped[str] = mapped_column(String)
     text: Mapped[str] = mapped_column(Text)

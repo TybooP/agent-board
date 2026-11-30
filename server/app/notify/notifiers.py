@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
-from app.core.types import BoardException, QuestionRecord, StandInAnswer
+from app.core.types import BoardException, QuestionRecord
 from app.notify.slack_client import SlackClient
 
 logger = logging.getLogger(__name__)
@@ -85,52 +85,55 @@ def render_question_asked(question: QuestionRecord) -> str:
     return (
         f":speech_balloon: *{question.asker_email}* asked "
         f"*{question.recipient_email}*'s agent about `{question.repo}`:\n"
-        f"{quote(text=question.text)}"
+        f"{quote(text=shorten(text=question.text))}"
     )
 
 
-def render_question_answered(question: QuestionRecord) -> str:
-    answerer = (
-        f"*{question.recipient_email}* answered in person"
-        if question.answered_by == "human"
-        else f"*{question.recipient_email}*'s stand-in answered "
-        "(not confirmed by them)"
-    )
-    return f":white_check_mark: {answerer}:\n{question.answer}"
-
-
-def render_escalation(guess: StandInAnswer) -> str:
+def render_question_answered(question: QuestionRecord, link: str) -> str:
+    if question.answered_by == "human":
+        return (
+            f":white_check_mark: *{question.recipient_email}* answered: "
+            f"{shorten(text=question.answer)}"
+        )
     return (
-        "your stand-in needs you for this question.\n"
-        f"*Why:* {guess.reason}\n"
-        f"*Its best guess:* {guess.answer}\n\n"
-        "Reply in this thread. Your reply goes back to their agent, "
-        'so "yes, that\'s right" is a fine answer. End your reply with "?" '
-        "to ask them something first."
+        f":robot_face: *{question.recipient_email}*'s stand-in answered "
+        f"(not confirmed by them): {question.summary} <{link}|Details>"
     )
 
 
-def render_confirmation() -> str:
+def render_escalation(question: QuestionRecord, link: str) -> str:
     return (
-        "this question was marked blocking, so your stand-in answered it "
-        "straight away. If the answer is wrong, reply in this thread with "
-        "the right one. If it is right, you do not need to do anything."
+        f"your stand-in needs you: {question.summary} <{link}|Details> · "
+        "reply in this thread."
+    )
+
+
+def render_confirmation(question: QuestionRecord, link: str) -> str:
+    return (
+        "this was marked blocking, so your stand-in answered for you: "
+        f"{question.summary} <{link}|Details> · reply here only if it is "
+        "wrong."
     )
 
 
 def render_asked_back(question: QuestionRecord) -> str:
     return (
-        f":grey_question: *{question.recipient_email}* asked back:\n"
-        f"{question.messages[-1].text}\n\n"
-        "Reply in this thread, or let your agent answer on its next prompt."
+        f"*{question.recipient_email}* asked back: "
+        f"{shorten(text=question.messages[-1].text)} Reply in this thread, "
+        "or your agent answers on its next prompt."
     )
 
 
 def render_asker_reply(question: QuestionRecord) -> str:
     return (
-        f":speech_balloon: *{question.asker_email}* replied:\n"
-        f"{question.messages[-1].text}"
+        f"*{question.asker_email}* replied: "
+        f"{shorten(text=question.messages[-1].text)}"
     )
+
+
+def shorten(text: str, limit: int = 280) -> str:
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else f"{flat[: limit - 1]}…"
 
 
 def quote(text: str) -> str:

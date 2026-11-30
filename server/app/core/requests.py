@@ -35,6 +35,7 @@ class QuestionRequest(BaseModel):
 
 class ReplyRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
+    asks_back: bool = False
 
 
 class TextResponse(BaseModel):

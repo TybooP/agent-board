@@ -62,6 +62,7 @@ class QuestionRecord:
     answered_by: Answerer | None
     sources: tuple[str, ...]
     stand_in_guess: str
+    summary: str
     slack_channel: str
     slack_thread_ts: str
     messages: tuple[ThreadMessage, ...]
@@ -85,6 +86,7 @@ class Checkout:
 @dataclass(frozen=True)
 class StandInAnswer:
     answer: str
+    summary: str
     needs_human: bool
     reason: str
     sources: tuple[str, ...]
@@ -97,3 +99,10 @@ class SearchHit:
     kind: str
     text: str
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class PendingReply:
+    question_id: UUID
+    email: str
+    text: str

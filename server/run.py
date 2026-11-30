@@ -10,6 +10,7 @@ from app.answering.dispatch import (
     InlineDispatcher,
 )
 from app.answering.summarize import SummaryContext
+from app.board.replies import ReplyContext
 from app.core.auth import GoogleTokenVerifier
 from app.core.config import (
     ANTHROPIC_API_KEY,
@@ -29,8 +30,17 @@ from app.core.config import (
 )
 from app.core.logging import setup_logging
 from app.core.types import BoardException
+from app.db.migrations import apply_migrations
 from app.db.tables import Base
-from app.endpoints import board, health, questions, sessions, slack, tasks
+from app.endpoints import (
+    board,
+    health,
+    pages,
+    questions,
+    sessions,
+    slack,
+    tasks,
+)
 from app.notify.notifiers import LogNotifier, Notifier, SlackNotifier
 from app.notify.slack_client import SlackClient
 from fastapi import FastAPI
@@ -47,20 +57,27 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     setup_logging(use_json=ENVIRONMENT != "local")
     engine = create_engine(DB_URL, pool_pre_ping=True, pool_recycle=300)
     Base.metadata.create_all(engine)
+    apply_migrations(engine=engine)
     notifier = build_notifier()
     answering_context = AnsweringContext(
         engine=engine, notifier=notifier, github_token=GITHUB_TOKEN
     )
+    anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
     summary_context = SummaryContext(
-        engine=engine,
-        anthropic_client=anthropic.Anthropic(api_key=ANTHROPIC_API_KEY),
+        engine=engine, anthropic_client=anthropic_client
+    )
+    reply_context = ReplyContext(
+        engine=engine, notifier=notifier, anthropic_client=anthropic_client
     )
     _app.state.engine = engine
     _app.state.notifier = notifier
     _app.state.answering_context = answering_context
     _app.state.summary_context = summary_context
+    _app.state.reply_context = reply_context
     _app.state.dispatcher = build_dispatcher(
-        answering_context=answering_context, summary_context=summary_context
+        answering_context=answering_context,
+        summary_context=summary_context,
+        reply_context=reply_context,
     )
     _app.state.teammate_verifier = GoogleTokenVerifier(
         audience=GCLOUD_CLIENT_ID, cache_size=TOKEN_CACHE_SIZE
@@ -85,7 +102,9 @@ def build_notifier() -> Notifier:
 
 
 def build_dispatcher(
-    answering_context: AnsweringContext, summary_context: SummaryContext
+    answering_context: AnsweringContext,
+    summary_context: SummaryContext,
+    reply_context: ReplyContext,
 ) -> Dispatcher:
     match DISPATCH_MODE:
         case "cloud_tasks":
@@ -100,6 +119,7 @@ def build_dispatcher(
             return InlineDispatcher(
                 answering_context=answering_context,
                 summary_context=summary_context,
+                reply_context=reply_context,
             )
     raise BoardException(message=f"Unknown DISPATCH_MODE {DISPATCH_MODE}")
 
@@ -112,6 +132,7 @@ for router in (sessions.router, board.router, questions.router):
 app.include_router(tasks.router)
 app.include_router(slack.router)
 app.include_router(health.router)
+app.include_router(pages.router)
 
 
 @app.exception_handler(BoardException)

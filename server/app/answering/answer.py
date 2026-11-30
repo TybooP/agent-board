@@ -30,6 +30,7 @@ from app.notify.notifiers import (
     render_escalation,
     render_question_answered,
 )
+from app.utils.links import details_link
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -64,6 +65,7 @@ def answer_question(question_id: UUID, context: AnsweringContext) -> None:
         logger.exception(f"The stand-in failed on question {question_id}")
         answer = StandInAnswer(
             answer="(The stand-in could not answer this question.)",
+            summary="The stand-in could not answer this, so it needs you.",
             needs_human=True,
             reason=f"The stand-in failed: {error.message}",
             sources=(),
@@ -95,12 +97,15 @@ def hand_to_teammate(
     question: QuestionRecord, answer: StandInAnswer, context: AnsweringContext
 ) -> None:
     with Session(context.engine) as session:
-        save_escalation(
+        escalated = save_escalation(
             session=session, question_id=question.question_id, answer=answer
         )
     context.notifier.reply_in_thread(
         thread=question_thread(question=question, context=context),
-        text=render_escalation(guess=answer),
+        text=render_escalation(
+            question=escalated,
+            link=details_link(question_id=question.question_id),
+        ),
         mention_email=question.recipient_email,
     )
     logger.info(f"Question {question.question_id} went to the teammate")
@@ -114,13 +119,15 @@ def record_stand_in_answer(
             session=session, question_id=question.question_id, answer=answer
         )
     thread = question_thread(question=question, context=context)
+    link = details_link(question_id=question.question_id)
     context.notifier.reply_in_thread(
-        thread=thread, text=render_question_answered(question=answered)
+        thread=thread,
+        text=render_question_answered(question=answered, link=link),
     )
     if question.blocking:
         context.notifier.reply_in_thread(
             thread=thread,
-            text=render_confirmation(),
+            text=render_confirmation(question=answered, link=link),
             mention_email=question.recipient_email,
         )
     logger.info(f"The stand-in answered question {question.question_id}")

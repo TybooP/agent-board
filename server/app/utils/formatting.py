@@ -6,6 +6,7 @@ from app.core.types import (
     SearchHit,
     SessionRecord,
 )
+from app.utils.links import details_link
 
 
 def render_briefing(
@@ -60,8 +61,9 @@ def render_open_escalation(question: QuestionRecord) -> str:
         f"- Question `{question.question_id}` from {question.asker_email}: "
         f"{question.text}\n  Your stand-in's guess: {question.stand_in_guess}"
         f"{render_conversation(question=question)}"
-        "\n  Answer it with the `reply_to_question` tool. End the reply "
-        "with ? to ask them something first."
+        f"\n  Details: {details_link(question_id=question.question_id)}"
+        "\n  Answer it, or ask them something back, with the "
+        "`reply_to_question` tool."
     )
 
 

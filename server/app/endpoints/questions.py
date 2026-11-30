@@ -72,5 +72,6 @@ def reply(
             text=body.text,
             notifier=notifier,
             from_slack=False,
+            asks_back=body.asks_back,
         )
     )

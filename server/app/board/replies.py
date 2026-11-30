@@ -1,6 +1,10 @@
+import logging
+from dataclasses import dataclass
 from uuid import UUID
 
-from app.db.questions import save_reply
+import anthropic
+from app.db.questions import fetch_question, save_reply, take_pending_reply
+from app.models.reply_intent import ReplyIntentModel
 from app.notify.notifiers import (
     Notifier,
     SlackThread,
@@ -8,7 +12,18 @@ from app.notify.notifiers import (
     render_asker_reply,
     render_question_answered,
 )
+from app.utils.links import details_link
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class ReplyContext:
+    engine: Engine
+    notifier: Notifier
+    anthropic_client: anthropic.Anthropic
 
 
 def handle_reply(
@@ -18,9 +33,14 @@ def handle_reply(
     text: str,
     notifier: Notifier,
     from_slack: bool,
+    asks_back: bool,
 ) -> str:
     question = save_reply(
-        session=session, question_id=question_id, email=email, text=text
+        session=session,
+        question_id=question_id,
+        email=email,
+        text=text,
+        asks_back=asks_back,
     )
     thread = SlackThread(
         channel=question.slack_channel, thread_ts=question.slack_thread_ts
@@ -48,6 +68,36 @@ def handle_reply(
         )
     if not from_slack:
         notifier.reply_in_thread(
-            thread=thread, text=render_question_answered(question=question)
+            thread=thread,
+            text=render_question_answered(
+                question=question,
+                link=details_link(question_id=question.question_id),
+            ),
         )
     return f"Sent your answer to {question.asker_email}'s agent."
+
+
+def classify_and_handle_reply(reply_id: UUID, context: ReplyContext) -> None:
+    with Session(context.engine) as session:
+        pending = take_pending_reply(session=session, reply_id=reply_id)
+        if pending is None:
+            logger.info(f"Reply {reply_id} was already handled")
+            return
+        question = fetch_question(
+            session=session, question_id=pending.question_id
+        )
+    asks_back = ReplyIntentModel.generate(
+        question=question, reply=pending.text, client=context.anthropic_client
+    )
+    with Session(context.engine) as session:
+        handle_reply(
+            session=session,
+            question_id=pending.question_id,
+            email=pending.email,
+            text=pending.text,
+            notifier=context.notifier,
+            from_slack=True,
+            asks_back=asks_back,
+        )
+    kind = "a question back" if asks_back else "an answer"
+    logger.info(f"Reply {reply_id} was {kind}")
