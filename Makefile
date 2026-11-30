@@ -4,12 +4,13 @@ setup:
 	PROJECT=$(PROJECT) REGION=$(REGION) ./scripts/setup.sh
 
 secrets:
-	PROJECT=$(PROJECT) NOTIFIER=$(NOTIFIER) ./scripts/set-secrets.sh
+	PROJECT=$(PROJECT) NOTIFIER=$(NOTIFIER) ANTHROPIC_SECRET=$(ANTHROPIC_SECRET) \
+		./scripts/set-secrets.sh
 
 deploy:
 	PROJECT=$(PROJECT) REGION=$(REGION) ALLOWED_DOMAIN=$(ALLOWED_DOMAIN) \
 		NOTIFIER=$(NOTIFIER) SLACK_MIRROR_CHANNEL=$(SLACK_MIRROR_CHANNEL) \
-		./scripts/deploy.sh
+		ANTHROPIC_SECRET=$(ANTHROPIC_SECRET) ./scripts/deploy.sh
 
 set-board-url:
 	@test -n "$(URL)" || (echo "Usage: make set-board-url URL=https://..." && exit 1)

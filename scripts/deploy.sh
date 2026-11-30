@@ -16,8 +16,15 @@ gcloud builds submit --project "${PROJECT}" --region "${REGION}" \
 SERVICE_URL="$(gcloud run services describe "${SERVICE}" --project "${PROJECT}" \
   --region "${REGION}" --format 'value(status.url)' 2>/dev/null || true)"
 
+gcloud secrets add-iam-policy-binding "${ANTHROPIC_SECRET_NAME}" \
+  --project "${ANTHROPIC_SECRET_PROJECT}" \
+  --member "serviceAccount:${RUN_ACCOUNT}" \
+  --role roles/secretmanager.secretAccessor >/dev/null
+ANTHROPIC_SECRET_NUMBER="$(gcloud projects describe \
+  "${ANTHROPIC_SECRET_PROJECT}" --format 'value(projectNumber)')"
+
 secrets="DB_PASSWORD=agent-board-db-password:latest"
-secrets+=",ANTHROPIC_API_KEY=agent-board-anthropic-api-key:latest"
+secrets+=",ANTHROPIC_API_KEY=projects/${ANTHROPIC_SECRET_NUMBER}/secrets/${ANTHROPIC_SECRET_NAME}:latest"
 secrets+=",GITHUB_TOKEN=agent-board-github-token:latest"
 if [ "${NOTIFIER}" = "slack" ]; then
   secrets+=",SLACK_BOT_TOKEN=agent-board-slack-bot-token:latest"

@@ -2,7 +2,12 @@
 source "$(dirname "$0")/common.sh"
 
 NOTIFIER="${NOTIFIER:-slack}"
-secrets=(agent-board-anthropic-api-key agent-board-github-token)
+secrets=(agent-board-github-token)
+if [ "${ANTHROPIC_SECRET_PROJECT}" = "${PROJECT}" ]; then
+  secrets+=("${ANTHROPIC_SECRET_NAME}")
+else
+  echo "Using the Anthropic key in ${ANTHROPIC_SECRET}"
+fi
 if [ "${NOTIFIER}" = "slack" ]; then
   secrets+=(agent-board-slack-bot-token agent-board-slack-signing-secret)
 fi

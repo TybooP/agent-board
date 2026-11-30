@@ -66,6 +66,12 @@ You need a GCP project for the board, the `gcloud` CLI and a Google Workspace do
    make secrets PROJECT=my-agent-board
    ```
 
+   If your organisation already keeps an Anthropic key in Secret Manager, use it in place. Give its full name as `ANTHROPIC_SECRET` here and in step 4. The script then does not ask for a new key, and the deploy gives the board's service account read access to that one secret.
+
+   ```bash
+   make secrets PROJECT=my-agent-board ANTHROPIC_SECRET=projects/other-project/secrets/anthropic-api-key
+   ```
+
 4. **Deploy.**
 
    ```bash
