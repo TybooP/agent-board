@@ -1,11 +1,16 @@
 import httpx
 from agent_board.core.exceptions import BoardClientException
 from agent_board.core.identity import fetch_identity_token
-from agent_board.core.settings import BOARD_URL, REQUEST_TIMEOUT_SECONDS
+from agent_board.core.settings import (
+    BOARD_KEY,
+    BOARD_URL,
+    REQUEST_TIMEOUT_SECONDS,
+)
 
 __all__ = [
     "BoardClientException",
     "JsonValue",
+    "create_board_key",
     "get_from_board",
     "post_to_board",
     "read_text",
@@ -15,11 +20,25 @@ type JsonValue = str | int | bool
 
 
 def post_to_board(path: str, body: dict[str, JsonValue]) -> dict[str, object]:
-    return request_board(method="POST", path=path, body=body, params={})
+    return request_board(
+        method="POST", path=path, body=body, params={}, token=board_token()
+    )
 
 
 def get_from_board(path: str, params: dict[str, str]) -> dict[str, object]:
-    return request_board(method="GET", path=path, body=None, params=params)
+    return request_board(
+        method="GET", path=path, body=None, params=params, token=board_token()
+    )
+
+
+def create_board_key() -> dict[str, object]:
+    return request_board(
+        method="POST",
+        path="/api/keys",
+        body=None,
+        params={},
+        token=fetch_identity_token(),
+    )
 
 
 def request_board(
@@ -27,6 +46,7 @@ def request_board(
     path: str,
     body: dict[str, JsonValue] | None,
     params: dict[str, str],
+    token: str,
 ) -> dict[str, object]:
     url = board_url()
     try:
@@ -35,7 +55,7 @@ def request_board(
             f"{url}{path}",
             json=body,
             params=params,
-            headers=auth_headers(),
+            headers={"Authorization": f"Bearer {token}"},
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as error:
@@ -61,8 +81,8 @@ def board_url() -> str:
     return BOARD_URL
 
 
-def auth_headers() -> dict[str, str]:
-    return {"Authorization": f"Bearer {fetch_identity_token()}"}
+def board_token() -> str:
+    return BOARD_KEY or fetch_identity_token()
 
 
 def read_response(response: httpx.Response) -> dict[str, object]:

@@ -41,6 +41,11 @@ class TextResponse(BaseModel):
     text: str
 
 
+class KeyResponse(BaseModel):
+    key: str
+    expires_at: int
+
+
 class QuestionResponse(BaseModel):
     question_id: UUID
     recipient_email: str

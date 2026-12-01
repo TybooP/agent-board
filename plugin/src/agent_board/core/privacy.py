@@ -4,6 +4,7 @@ from agent_board.core.settings import (
     PAUSE_FILE,
     PRIVATE_FOLDER_MARKER,
     PRIVATE_SESSIONS_DIRECTORY,
+    SHARE_EVERY_SESSION,
     SHARED_FOLDER_MARKER,
     SHARED_SESSIONS_DIRECTORY,
 )
@@ -16,6 +17,8 @@ def is_shared(session_id: str, directory: Path) -> bool:
         folder=PRIVATE_SESSIONS_DIRECTORY, session_id=session_id
     ).exists():
         return False
+    if SHARE_EVERY_SESSION:
+        return True
     return marker(
         folder=SHARED_SESSIONS_DIRECTORY, session_id=session_id
     ).exists() or folder_has(directory=directory, name=SHARED_FOLDER_MARKER)
