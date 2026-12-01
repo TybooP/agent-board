@@ -51,7 +51,7 @@ def request_new_token() -> str:
     if not GOOGLE_OAUTH_CLIENT_ID:
         raise BoardClientException(
             message="Sign in with `gcloud auth login` using your work Google "
-            "account."
+            "account, or set AGENT_BOARD_KEY from `agent-board-key`."
         )
     print(
         "Agent board: opening your browser to sign in with your work Google "

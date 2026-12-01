@@ -34,6 +34,7 @@ from app.db.tables import Base
 from app.endpoints import (
     board,
     health,
+    keys,
     pages,
     questions,
     sessions,
@@ -118,7 +119,12 @@ def build_dispatcher(
 
 app = FastAPI(lifespan=lifespan)
 
-for router in (sessions.router, board.router, questions.router):
+for router in (
+    sessions.router,
+    board.router,
+    questions.router,
+    keys.router,
+):
     app.include_router(router, prefix="/api")
 
 app.include_router(tasks.router)

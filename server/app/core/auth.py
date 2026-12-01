@@ -3,8 +3,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated
 
-from app.core.config import ALLOWED_DOMAIN, TASKS_SERVICE_ACCOUNT
+from app.core.config import ALLOWED_DOMAIN, KEY_SECRET, TASKS_SERVICE_ACCOUNT
 from app.core.types import BoardException, Teammate
+from app.utils.keys import KEY_PREFIX, read_key_email
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from google.auth import exceptions as google_exceptions
@@ -65,6 +66,17 @@ def parse_identity(claims: Mapping[str, object]) -> GoogleIdentity:
 
 
 def verify_teammate(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
+) -> Teammate:
+    if credentials.credentials.startswith(KEY_PREFIX):
+        return Teammate(
+            email=read_key_email(key=credentials.credentials, secret=KEY_SECRET)
+        )
+    return verify_google_teammate(request=request, credentials=credentials)
+
+
+def verify_google_teammate(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
 ) -> Teammate:
