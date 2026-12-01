@@ -10,11 +10,22 @@ from agent_board.core.api import (
     post_to_board,
     read_text,
 )
-from agent_board.core.privacy import is_private, mark_private, mark_shared
+from agent_board.core.privacy import (
+    is_shared,
+    mark_private,
+    mark_shared,
+    sharing_is_off,
+)
 from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.core.settings import TRANSCRIPT_TAIL_MAX_CHARACTERS
 from agent_board.core.transcript import read_transcript_tail
-from agent_board.guidance import GUIDANCE, PRIVATE_NOTICE, SHARED_NOTICE
+from agent_board.guidance import (
+    GUIDANCE,
+    PRIVATE_NOTICE,
+    SHARED_NOTICE,
+    SHARING_NUDGE,
+    SHARING_OFF_NOTICE,
+)
 
 
 @dataclass(frozen=True)
@@ -62,17 +73,24 @@ def read_hook_input(text: str) -> HookInput:
 
 
 def on_session_start(hook_input: HookInput) -> None:
-    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
-        emit_context(event_name="SessionStart", text=PRIVATE_NOTICE)
+    if sharing_is_off(directory=hook_input.cwd):
+        emit_context(event_name="SessionStart", text=SHARING_OFF_NOTICE)
         return
     state = read_repository_state(directory=hook_input.cwd)
-    body = post_to_board(
-        path="/api/sessions/start",
-        body=session_place(hook_input=hook_input, state=state),
-    )
+    if is_shared(session_id=hook_input.session_id, directory=hook_input.cwd):
+        body = post_to_board(
+            path="/api/sessions/start",
+            body=session_place(hook_input=hook_input, state=state),
+        )
+        emit_context(
+            event_name="SessionStart",
+            text=f"{GUIDANCE}\n\n{read_text(body=body)}",
+        )
+        return
+    body = get_from_board(path="/api/briefing", params={"repo": state.repo})
     emit_context(
         event_name="SessionStart",
-        text=f"{GUIDANCE}\n\n{read_text(body=body)}",
+        text=f"{GUIDANCE}\n\n{SHARING_NUDGE}\n\n{read_text(body=body)}",
     )
 
 
@@ -89,6 +107,13 @@ def on_user_prompt_submit(hook_input: HookInput) -> None:
         return
     if command in ("/agent-board:share", "/share"):
         mark_shared(session_id=hook_input.session_id)
+        post_to_board(
+            path="/api/sessions/start",
+            body=session_place(
+                hook_input=hook_input,
+                state=read_repository_state(directory=hook_input.cwd),
+            ),
+        )
         emit_context(event_name="UserPromptSubmit", text=SHARED_NOTICE)
         return
     text = read_text(body=get_from_board(path="/api/inbox", params={}))
@@ -97,7 +122,9 @@ def on_user_prompt_submit(hook_input: HookInput) -> None:
 
 
 def on_stop(hook_input: HookInput) -> None:
-    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
+    if not is_shared(
+        session_id=hook_input.session_id, directory=hook_input.cwd
+    ):
         return
     state = read_repository_state(directory=hook_input.cwd)
     post_to_board(
@@ -115,7 +142,9 @@ def on_stop(hook_input: HookInput) -> None:
 
 
 def on_session_end(hook_input: HookInput) -> None:
-    if is_private(session_id=hook_input.session_id, directory=hook_input.cwd):
+    if not is_shared(
+        session_id=hook_input.session_id, directory=hook_input.cwd
+    ):
         return
     state = read_repository_state(directory=hook_input.cwd)
     post_to_board(

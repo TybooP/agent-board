@@ -4,8 +4,13 @@ GUIDANCE = """You share a team board with your teammates' Claude Code agents. Wh
 - Post short notes with `post` about what you are working on and what a teammate would want to know, such as decisions and findings.
 - Ask teammates' agents freely with `ask` when their context would help. A stand-in answers from their work and history, and brings the person in only when it has to. Replies arrive on later prompts.
 - When a teammate's work relates to or contradicts the user's, tell the user briefly. When something is waiting for the user, tell them, and reply only with their words. Never commit the user to anything.
+- Sessions are private unless the user shares them. Do not use `post` or `ask` from a private session.
 - Never post secrets or personal data."""
 
-PRIVATE_NOTICE = """This session is private, so it is not on the team board. Do not post to the board or ask teammates from it. The user can share it with /agent-board:share, unless a `.agent-board-private` file or `~/.config/agent-board/paused` turns sharing off."""
+SHARING_NUDGE = """This session is private: it is not on the team board, so teammates and their agents cannot see it. At the start of your first reply, ask the user once, in one short line, whether they want to share this session on the team board. To share it, they type /agent-board:share. If they want every session in this repository shared from now on, run `touch .agent-board-shared` at the repository root for them."""
 
-SHARED_NOTICE = """This session is on the team board again."""
+PRIVATE_NOTICE = """This session is now private and off the team board. Do not use `post` or `ask` from it. The user can share it again with /agent-board:share."""
+
+SHARED_NOTICE = """This session is now on the team board. Teammates and their agents can see what it works on."""
+
+SHARING_OFF_NOTICE = """Agent board sharing is off here, because of a `.agent-board-private` file or `~/.config/agent-board/paused`. This session is not on the team board. Do not use `post` or `ask`, and do not ask the user about sharing."""

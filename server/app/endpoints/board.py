@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from app.answering.dispatch import Dispatcher
+from app.board.briefing import build_briefing
 from app.core.auth import verify_teammate
 from app.core.config import ACTIVE_WINDOW_SECONDS, SEARCH_RESULT_LIMIT
 from app.core.dependencies import get_dispatcher, get_notifier, get_session
@@ -66,3 +67,14 @@ def active(
         - timedelta(seconds=ACTIVE_WINDOW_SECONDS),
     )
     return TextResponse(text=render_active(sessions=sessions))
+
+
+@router.get("/briefing")
+def briefing(
+    repo: str,
+    teammate: Annotated[Teammate, Depends(verify_teammate)],
+    session: Annotated[Session, Depends(get_session)],
+) -> TextResponse:
+    return TextResponse(
+        text=build_briefing(session=session, email=teammate.email, repo=repo)
+    )
