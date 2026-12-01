@@ -24,6 +24,7 @@ class NoteRequest(BaseModel):
     branch: str = Field(default="", max_length=300)
     kind: NoteKind = "note"
     text: str = Field(min_length=1, max_length=4000)
+    project_id: UUID | None = None
 
 
 class QuestionRequest(BaseModel):
@@ -31,6 +32,14 @@ class QuestionRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     recipient_email: str = Field(default="", max_length=300)
     blocking: bool = False
+    project_id: UUID | None = None
+
+
+class ProjectRequest(BaseModel):
+    repo: str = Field(min_length=1, max_length=300)
+    name: str = Field(min_length=1, max_length=200)
+    goal: str = Field(min_length=1, max_length=4000)
+    people: list[str] = Field(min_length=1, max_length=10)
 
 
 class ReplyRequest(BaseModel):
@@ -44,6 +53,11 @@ class TextResponse(BaseModel):
 class KeyResponse(BaseModel):
     key: str
     expires_at: int
+
+
+class ProjectResponse(BaseModel):
+    project_id: UUID
+    text: str
 
 
 class QuestionResponse(BaseModel):

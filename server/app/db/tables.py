@@ -58,6 +58,9 @@ class Notes(Base):
     branch: Mapped[str] = mapped_column(String, default="")
     kind: Mapped[NoteKind] = mapped_column(String)
     text: Mapped[str] = mapped_column(Text)
+    project_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("projects.project_id"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -86,6 +89,9 @@ class Questions(Base):
     )
     slack_channel: Mapped[str] = mapped_column(String, default="")
     slack_thread_ts: Mapped[str] = mapped_column(String, default="", index=True)
+    project_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("projects.project_id"), nullable=True, index=True
+    )
     asker_seen: Mapped[bool] = mapped_column(Boolean, default=False)
     recipient_seen: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -150,3 +156,43 @@ class OrgContext(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Projects(Base):
+    __tablename__ = "projects"
+
+    project_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String)
+    goal: Mapped[str] = mapped_column(Text)
+    repo: Mapped[str] = mapped_column(String)
+    owner_email: Mapped[str] = mapped_column(String, index=True)
+    slack_channel: Mapped[str] = mapped_column(String, default="")
+    slack_thread_ts: Mapped[str] = mapped_column(String, default="", index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    members: Mapped[list["ProjectMembers"]] = relationship(
+        back_populates="project",
+        order_by="ProjectMembers.created_at",
+        lazy="selectin",
+    )
+
+
+class ProjectMembers(Base):
+    __tablename__ = "project_members"
+    __table_args__ = (UniqueConstraint("project_id", "email"),)
+
+    member_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(
+        ForeignKey("projects.project_id"), index=True
+    )
+    email: Mapped[str] = mapped_column(String, index=True)
+    joined: Mapped[bool] = mapped_column(Boolean, default=False)
+    mentioned: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    project: Mapped[Projects] = relationship(back_populates="members")

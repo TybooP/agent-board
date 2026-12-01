@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.answering.dispatch import Dispatcher
 from app.board.asking import ask_question
+from app.board.briefing import build_project_updates
 from app.board.replies import handle_reply
 from app.board.threads import start_question_thread
 from app.core.auth import verify_teammate
@@ -69,9 +70,12 @@ def inbox(
     context = render_org_context(
         items=fetch_and_mark_org_context(session=session, email=teammate.email)
     )
+    projects = build_project_updates(
+        session=session, email=teammate.email, only_new=True
+    )
     return TextResponse(
         text="\n\n".join(
-            text for text in (inbox_text, related, context) if text
+            text for text in (inbox_text, projects, related, context) if text
         )
     )
 

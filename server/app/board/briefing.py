@@ -7,6 +7,8 @@ from app.core.config import (
     BRIEFING_NOTE_LIMIT,
     BRIEFING_SUMMARY_LIMIT,
     CONNECTIONS_LOOKBACK_DAYS,
+    PROJECT_LOOKBACK_DAYS,
+    PROJECT_NOTE_LIMIT,
 )
 from app.db.connections import (
     fetch_and_mark_connections,
@@ -14,12 +16,14 @@ from app.db.connections import (
 )
 from app.db.notes import fetch_recent_notes
 from app.db.org_context import fetch_and_mark_org_context
+from app.db.projects import fetch_and_mark_projects
 from app.db.questions import fetch_and_mark_inbox, fetch_open_escalations
 from app.db.sessions import fetch_active_sessions, fetch_recent_summaries
 from app.utils.formatting import (
     render_briefing,
     render_inbox,
     render_org_context,
+    render_projects,
     render_related_work,
 )
 from sqlalchemy.orm import Session
@@ -72,6 +76,23 @@ def build_briefing(session: Session, email: str, repo: str) -> str:
     context = render_org_context(
         items=fetch_and_mark_org_context(session=session, email=email)
     )
+    projects = build_project_updates(
+        session=session, email=email, only_new=False
+    )
     return "\n\n".join(
-        text for text in (briefing, related, context, inbox) if text
+        text for text in (briefing, projects, related, context, inbox) if text
+    )
+
+
+def build_project_updates(session: Session, email: str, only_new: bool) -> str:
+    return render_projects(
+        views=fetch_and_mark_projects(
+            session=session,
+            email=email,
+            only_new=only_new,
+            since=datetime.now().astimezone()
+            - timedelta(days=PROJECT_LOOKBACK_DAYS),
+            note_limit=PROJECT_NOTE_LIMIT,
+        ),
+        viewer_email=email,
     )

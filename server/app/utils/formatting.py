@@ -4,6 +4,8 @@ from app.core.types import (
     ConnectionRecord,
     NoteRecord,
     OrgContextRecord,
+    ProjectRecord,
+    ProjectView,
     QuestionRecord,
     SearchHit,
     SessionRecord,
@@ -210,4 +212,61 @@ def render_org_context(items: tuple[OrgContextRecord, ...]) -> str:
         f"- {item.author_email} in `{item.repo}`: {item.text}\n"
         f"  Why it matters here: {item.why}"
         for item in items
+    )
+
+
+def render_projects(views: tuple[ProjectView, ...], viewer_email: str) -> str:
+    if not views:
+        return ""
+    return "# Your projects\n\n" + "\n\n".join(
+        render_project_view(view=view, viewer_email=viewer_email)
+        for view in views
+    )
+
+
+def render_project_view(view: ProjectView, viewer_email: str) -> str:
+    project = view.project
+    owner = (
+        "you" if project.owner_email == viewer_email else project.owner_email
+    )
+    members = render_members(project=project, viewer_email=viewer_email)
+    lines = [
+        f'- "{project.name}" (project `{project.project_id}`), started by '
+        f"{owner} with {members}. Goal: {project.goal}"
+    ]
+    if view.invited:
+        lines.append(
+            f"  {project.owner_email} started this with your agent, and the "
+            "agents are already working on it. Ask the user once, in one "
+            "short line, whether they are happy for it to continue and "
+            "whether they want to add anything. Pass their answer, in their "
+            "words, with `join_project`."
+        )
+    if view.notes:
+        lines.append("  Latest from the project:")
+        lines.extend(
+            f"  - {render_time(moment=note.created_at)} · {note.email}: "
+            f"{note.text}"
+            for note in view.notes
+        )
+    return "\n".join(lines)
+
+
+def render_members(project: ProjectRecord, viewer_email: str) -> str:
+    return ", ".join(
+        "you" if member.email == viewer_email else member.email
+        for member in project.members
+        if member.email != project.owner_email
+    )
+
+
+def render_project_start(project: ProjectRecord) -> str:
+    people = render_members(project=project, viewer_email=project.owner_email)
+    return (
+        f'Started "{project.name}" (project `{project.project_id}`) with '
+        f"{people}. Their agents are giving their take now, and the answers "
+        "arrive on later prompts. Pass this `project_id` to `post` and `ask` "
+        f"for work on the project. {people} hear about it the next time they "
+        "open Claude Code, and Slack mentions them only once the project is "
+        "moving."
     )

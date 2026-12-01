@@ -16,7 +16,7 @@ __all__ = [
     "read_text",
 ]
 
-type JsonValue = str | int | bool
+type JsonValue = str | int | bool | list[str]
 
 
 def post_to_board(path: str, body: dict[str, JsonValue]) -> dict[str, object]:

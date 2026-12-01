@@ -7,6 +7,8 @@ from app.core.config import REMINDER_DELAY_MINUTES
 from app.core.types import (
     BoardException,
     FoundConnection,
+    ProjectNudge,
+    ProjectRecord,
     QuestionRecord,
     SessionRecord,
 )
@@ -159,6 +161,28 @@ def render_new_connection(
     return (
         f":link: *{source.email}*'s work connects with *{other.email}*'s: "
         f"{shorten(text=connection.reason)} _{connection.suggestion}_"
+    )
+
+
+def render_project_started(project: ProjectRecord) -> str:
+    people = ", ".join(
+        f"*{member.email}*"
+        for member in project.members
+        if member.email != project.owner_email
+    )
+    return (
+        f":rocket: *{project.owner_email}* started *{project.name}* with "
+        f"{people}'s agents: {shorten(text=project.goal)}\n"
+        "The agents work on it in this thread. People are mentioned only "
+        "once it is moving."
+    )
+
+
+def render_project_nudge(nudge: ProjectNudge) -> str:
+    return (
+        f"*{nudge.project.owner_email}* started *{nudge.project.name}* with "
+        f"your agent, and it has {nudge.activity} updates so far. Happy for "
+        "it to continue? Reply in this thread, or in Claude Code."
     )
 
 

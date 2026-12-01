@@ -9,13 +9,16 @@ from app.core.config import (
     GIT_LOG_LINES,
     HISTORY_NOTE_LIMIT,
     HISTORY_SESSION_LIMIT,
+    STAND_IN_PROJECT_NOTE_LIMIT,
 )
 from app.core.types import (
     BoardException,
+    ProjectView,
     QuestionRecord,
     StandInAnswer,
     TeammateHistory,
 )
+from app.db.projects import fetch_project_view
 from app.db.questions import (
     fetch_question,
     save_escalation,
@@ -57,9 +60,15 @@ def answer_question(question_id: UUID, context: AnsweringContext) -> None:
             session_limit=HISTORY_SESSION_LIMIT,
             note_limit=HISTORY_NOTE_LIMIT,
         )
+        project = fetch_project_view(
+            session=session,
+            project_id=question.project_id,
+            email=question.recipient_email,
+            note_limit=STAND_IN_PROJECT_NOTE_LIMIT,
+        )
     try:
         answer = run_stand_in(
-            question=question, history=history, context=context
+            question=question, history=history, project=project, context=context
         )
     except BoardException as error:
         logger.exception(f"The stand-in failed on question {question_id}")
@@ -79,6 +88,7 @@ def answer_question(question_id: UUID, context: AnsweringContext) -> None:
 def run_stand_in(
     question: QuestionRecord,
     history: TeammateHistory,
+    project: ProjectView | None,
     context: AnsweringContext,
 ) -> StandInAnswer:
     with checkout_repository(
@@ -89,7 +99,10 @@ def run_stand_in(
         log_lines=GIT_LOG_LINES,
     ) as checkout:
         return StandInModel.generate(
-            question=question, history=history, checkout=checkout
+            question=question,
+            history=history,
+            checkout=checkout,
+            project=project,
         )
 
 

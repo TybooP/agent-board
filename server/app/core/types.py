@@ -70,6 +70,7 @@ class QuestionRecord:
     slack_channel: str
     slack_thread_ts: str
     messages: tuple[ThreadMessage, ...]
+    project_id: UUID | None
 
 
 @dataclass(frozen=True)
@@ -160,3 +161,35 @@ class OrgContextRecord:
     kind: NoteKind
     text: str
     why: str
+
+
+@dataclass(frozen=True)
+class ProjectMemberRecord:
+    email: str
+    joined: bool
+
+
+@dataclass(frozen=True)
+class ProjectRecord:
+    project_id: UUID
+    name: str
+    goal: str
+    repo: str
+    owner_email: str
+    members: tuple[ProjectMemberRecord, ...]
+    slack_channel: str
+    slack_thread_ts: str
+
+
+@dataclass(frozen=True)
+class ProjectView:
+    project: ProjectRecord
+    notes: tuple[NoteRecord, ...]
+    invited: bool
+
+
+@dataclass(frozen=True)
+class ProjectNudge:
+    project: ProjectRecord
+    email: str
+    activity: int

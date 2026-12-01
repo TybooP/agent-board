@@ -25,6 +25,7 @@ def save_question(
         repo=request.repo,
         text=request.text,
         blocking=request.blocking,
+        project_id=request.project_id,
         status="pending",
         sources=[],
     )
@@ -210,4 +211,5 @@ def to_question_record(row: Questions) -> QuestionRecord:
             ThreadMessage(author_email=message.author_email, text=message.text)
             for message in row.messages
         ),
+        project_id=row.project_id,
     )

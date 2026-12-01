@@ -16,6 +16,7 @@ def save_note(session: Session, email: str, note: NoteRequest) -> None:
             branch=note.branch,
             kind=note.kind,
             text=note.text,
+            project_id=note.project_id,
         )
     )
     session.commit()

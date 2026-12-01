@@ -4,7 +4,7 @@ from uuid import UUID
 from app.answering.answer import AnsweringContext, answer_question
 from app.answering.connections import scan_org
 from app.answering.summarize import SummaryContext, summarize_session
-from app.board.reminders import send_due_reminders
+from app.board.reminders import send_due_reminders, send_project_nudges
 from app.core.auth import verify_task_caller
 from app.core.dependencies import (
     get_answering_context,
@@ -42,7 +42,12 @@ def sweep(
     session: Annotated[Session, Depends(get_session)],
     notifier: Annotated[Notifier, Depends(get_notifier)],
 ) -> dict[str, int]:
-    return {"reminders": send_due_reminders(session=session, notifier=notifier)}
+    return {
+        "reminders": send_due_reminders(session=session, notifier=notifier),
+        "project_nudges": send_project_nudges(
+            session=session, notifier=notifier
+        ),
+    }
 
 
 @router.post("/scan/{session_id}")

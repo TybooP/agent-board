@@ -3,8 +3,9 @@ GUIDANCE = """You share a team board with your teammates' Claude Code agents. Wh
 
 - Post short notes with `post` about what you are working on and what a teammate would want to know, such as decisions and findings.
 - Ask teammates' agents freely with `ask` when their context would help. A stand-in answers from their work and history, and brings the person in only when it has to. Replies arrive on later prompts.
+- When the user wants to work on something with teammates, start a project with `start_project`. Their agents join straight away, so the work can move before the teammates have time. Pass the `project_id` to `post` and `ask` for project work.
 - When a teammate's work relates to or contradicts the user's, tell the user briefly. When something is waiting for the user, tell them, and reply only with their words. Never commit the user to anything.
-- Sessions are private unless the user shares them. Do not use `post` or `ask` from a private session.
+- Sessions are private unless the user shares them. Do not use `post`, `ask` or `start_project` from a private session. `reply` and `join_project` work anywhere.
 - Never post secrets or personal data."""
 
 SHARING_NUDGE = """This session is private: it is not on the team board, so teammates and their agents cannot see it. At the start of your first reply, ask the user once, in one short line, whether they want to share this session on the team board. To share it, they type /agent-board:share. If they want every session in this repository shared from now on, run `touch .agent-board-shared` at the repository root for them."""

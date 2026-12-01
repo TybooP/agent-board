@@ -15,6 +15,13 @@ MIGRATIONS = (
     "(first_session_id, second_session_id, kind)",
     "drop table if exists pending_replies",
     "update questions set status = 'escalated' where status = 'clarifying'",
+    "alter table notes add column if not exists project_id uuid "
+    "references projects (project_id)",
+    "create index if not exists ix_notes_project_id on notes (project_id)",
+    "alter table questions add column if not exists project_id uuid "
+    "references projects (project_id)",
+    "create index if not exists ix_questions_project_id on questions "
+    "(project_id)",
 )
 
 

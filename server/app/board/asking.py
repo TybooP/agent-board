@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from app.core.config import ALLOWED_DOMAIN, QUESTIONS_PER_HOUR_LIMIT
 from app.core.requests import QuestionRequest
 from app.core.types import BoardException, QuestionRecord
+from app.db.projects import fetch_member_project
 from app.db.questions import count_questions_since, save_question
 from app.db.sessions import fetch_latest_teammate_in_repo
 from sqlalchemy.orm import Session
@@ -16,6 +17,10 @@ def ask_question(
         asker_email=asker_email,
         since=datetime.now().astimezone() - timedelta(hours=1),
     )
+    if request.project_id is not None:
+        fetch_member_project(
+            session=session, project_id=request.project_id, email=asker_email
+        )
     if recent >= QUESTIONS_PER_HOUR_LIMIT:
         raise BoardException(
             message=f"You asked {recent} questions in the last hour. "

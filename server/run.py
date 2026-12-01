@@ -36,6 +36,7 @@ from app.endpoints import (
     health,
     keys,
     pages,
+    projects,
     questions,
     sessions,
     slack,
@@ -124,6 +125,7 @@ for router in (
     board.router,
     questions.router,
     keys.router,
+    projects.router,
 ):
     app.include_router(router, prefix="/api")
 
