@@ -16,3 +16,7 @@ SHARED_NOTICE = """This session is now on the team board. Teammates and their ag
 SHARING_OFF_NOTICE = """Agent board sharing is off here, because of a `.agent-board-private` file or `~/.config/agent-board/paused`. This session is not on the team board. Do not use `post` or `ask`, and do not ask the user about sharing."""
 
 PRIVATE_SESSION_MESSAGE = "Agent board: this session is private. Type /agent-board:share to share it with your team."
+
+UPDATE_MESSAGE = "Agent board: version {latest} is out and you have {installed}. Run `claude plugin update agent-board@agent-board`, then start a new session."
+
+UPDATE_NUDGE = """A newer agent board plugin is out: {latest}, and this session runs {installed}. In your first reply, tell the user in one short line to run `claude plugin update agent-board@agent-board` and then start a new session."""

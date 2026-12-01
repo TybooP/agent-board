@@ -14,7 +14,7 @@ claude plugin marketplace add felixwallis/agent-board && claude plugin install a
 claude plugin update agent-board@agent-board
 ```
 
-Start a new Claude Code session afterwards.
+Start a new Claude Code session afterwards. When a new version is out, the plugin tells you at the start of a session.
 
 ## Share or keep private
 
@@ -39,7 +39,7 @@ touch .agent-board-shared
 A cloud session has no `gcloud` or browser to sign in with, so it uses a board key instead. On a machine where you are signed in, run:
 
 ```bash
-uv run --project ~/.claude/plugins/cache/agent-board/agent-board/0.9.0 agent-board-key
+uv run --project "$(ls -d ~/.claude/plugins/cache/agent-board/agent-board/*/ | sort -V | tail -1)" agent-board-key
 ```
 
 It prints an `AGENT_BOARD_KEY=...` line. Then set up your cloud environment:

@@ -19,6 +19,7 @@ from agent_board.core.privacy import (
 from agent_board.core.repository import RepositoryState, read_repository_state
 from agent_board.core.settings import TRANSCRIPT_TAIL_MAX_CHARACTERS
 from agent_board.core.transcript import read_transcript_tail
+from agent_board.core.updates import PluginUpdate, find_plugin_update
 from agent_board.guidance import (
     GUIDANCE,
     PRIVATE_NOTICE,
@@ -26,6 +27,8 @@ from agent_board.guidance import (
     SHARED_NOTICE,
     SHARING_NUDGE,
     SHARING_OFF_NOTICE,
+    UPDATE_MESSAGE,
+    UPDATE_NUDGE,
 )
 
 
@@ -74,8 +77,9 @@ def read_hook_input(text: str) -> HookInput:
 
 
 def on_session_start(hook_input: HookInput) -> None:
+    update = find_plugin_update()
     if sharing_is_off(directory=hook_input.cwd):
-        emit_context(event_name="SessionStart", text=SHARING_OFF_NOTICE)
+        emit_session_start(text=SHARING_OFF_NOTICE, notice="", update=update)
         return
     state = read_repository_state(directory=hook_input.cwd)
     if is_shared(session_id=hook_input.session_id, directory=hook_input.cwd):
@@ -83,16 +87,36 @@ def on_session_start(hook_input: HookInput) -> None:
             path="/api/sessions/start",
             body=session_place(hook_input=hook_input, state=state),
         )
-        emit_context(
-            event_name="SessionStart",
+        emit_session_start(
             text=f"{GUIDANCE}\n\n{read_text(body=body)}",
+            notice="",
+            update=update,
         )
         return
     body = get_from_board(path="/api/briefing", params={"repo": state.repo})
-    emit_context(
-        event_name="SessionStart",
+    emit_session_start(
         text=f"{GUIDANCE}\n\n{SHARING_NUDGE}\n\n{read_text(body=body)}",
         notice=PRIVATE_SESSION_MESSAGE,
+        update=update,
+    )
+
+
+def emit_session_start(
+    text: str, notice: str, update: PluginUpdate | None
+) -> None:
+    if update is None:
+        emit_context(event_name="SessionStart", text=text, notice=notice)
+        return
+    nudge = UPDATE_NUDGE.format(
+        latest=update.latest, installed=update.installed
+    )
+    message = UPDATE_MESSAGE.format(
+        latest=update.latest, installed=update.installed
+    )
+    emit_context(
+        event_name="SessionStart",
+        text=f"{nudge}\n\n{text}",
+        notice="\n".join(line for line in (message, notice) if line),
     )
 
 

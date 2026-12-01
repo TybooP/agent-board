@@ -6,6 +6,12 @@ BOARD_URL = os.getenv("AGENT_BOARD_URL", DEPLOYED_BOARD_URL).rstrip("/")
 BOARD_KEY = os.getenv("AGENT_BOARD_KEY", "")
 SHARE_EVERY_SESSION = os.getenv("AGENT_BOARD_SHARE", "") == "1"
 
+LATEST_PLUGIN_MANIFEST_URL = (
+    "https://raw.githubusercontent.com/felixwallis/agent-board/main/"
+    "plugin/.claude-plugin/plugin.json"
+)
+UPDATE_CHECK_TIMEOUT_SECONDS = 3.0
+
 CONFIG_DIRECTORY = Path.home() / ".config" / "agent-board"
 TOKEN_FILE = CONFIG_DIRECTORY / "identity-token.json"
 SIGN_IN_FILE = CONFIG_DIRECTORY / "google-sign-in.json"
