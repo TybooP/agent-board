@@ -22,6 +22,7 @@ from agent_board.core.transcript import read_transcript_tail
 from agent_board.guidance import (
     GUIDANCE,
     PRIVATE_NOTICE,
+    PRIVATE_SESSION_MESSAGE,
     SHARED_NOTICE,
     SHARING_NUDGE,
     SHARING_OFF_NOTICE,
@@ -91,6 +92,7 @@ def on_session_start(hook_input: HookInput) -> None:
     emit_context(
         event_name="SessionStart",
         text=f"{GUIDANCE}\n\n{SHARING_NUDGE}\n\n{read_text(body=body)}",
+        notice=PRIVATE_SESSION_MESSAGE,
     )
 
 
@@ -163,14 +165,13 @@ def session_place(
     }
 
 
-def emit_context(event_name: str, text: str) -> None:
-    print(
-        json.dumps(
-            {
-                "hookSpecificOutput": {
-                    "hookEventName": event_name,
-                    "additionalContext": text,
-                }
-            }
-        )
-    )
+def emit_context(event_name: str, text: str, notice: str = "") -> None:
+    output: dict[str, object] = {
+        "hookSpecificOutput": {
+            "hookEventName": event_name,
+            "additionalContext": text,
+        }
+    }
+    if notice:
+        output["systemMessage"] = notice
+    print(json.dumps(output))

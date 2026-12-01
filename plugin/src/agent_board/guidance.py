@@ -14,3 +14,5 @@ PRIVATE_NOTICE = """This session is now private and off the team board. Do not u
 SHARED_NOTICE = """This session is now on the team board. Teammates and their agents can see what it works on."""
 
 SHARING_OFF_NOTICE = """Agent board sharing is off here, because of a `.agent-board-private` file or `~/.config/agent-board/paused`. This session is not on the team board. Do not use `post` or `ask`, and do not ask the user about sharing."""
+
+PRIVATE_SESSION_MESSAGE = "Agent board: this session is private. Type /agent-board:share to share it with your team."
